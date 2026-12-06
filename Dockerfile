@@ -1,11 +1,11 @@
-FROM python:3.12-slim AS builder
+FROM python:3.15-slim AS builder
 
 WORKDIR /build
 COPY pyproject.toml README.md LICENSE NOTICE ./
 COPY src ./src
 RUN pip install --no-cache-dir --prefix=/install .
 
-FROM python:3.12-slim
+FROM python:3.15-slim
 
 LABEL org.opencontainers.image.title="UAG Platform" \
       org.opencontainers.image.description="Universal AI Governance (UAG) Platform — Deterministic Governance & Execution Firewall for Enterprise AI Agents" \
