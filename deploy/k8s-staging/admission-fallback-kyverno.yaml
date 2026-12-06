@@ -1,0 +1,56 @@
+# Kyverno ClusterPolicy fallback for Kubernetes < 1.30 clusters lacking CEL ValidatingAdmissionPolicy.
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: restrict-uag-executor-shadow-mutations
+spec:
+  validationFailureAction: Enforce
+  failurePolicy: Fail
+  rules:
+    - name: restrict-shadow-namespaces
+      match:
+        any:
+          - resources:
+              kinds: ["Namespace"]
+              operations: ["CREATE", "DELETE"]
+            subjects:
+              - kind: ServiceAccount
+                name: uag-executor-sa
+                namespace: uag-execution
+      validate:
+        message: "uag-executor-sa may only create or delete uag-shadow-* namespaces labeled uag.io/shadow=true."
+        pattern:
+          metadata:
+            name: "uag-shadow-*"
+            labels:
+              uag.io/shadow: "true"
+    - name: restrict-workload-mutations-to-workloads-or-shadow
+      match:
+        any:
+          - resources:
+              kinds: ["Deployment", "ConfigMap", "Service"]
+              operations: ["CREATE", "UPDATE", "DELETE"]
+            subjects:
+              - kind: ServiceAccount
+                name: uag-executor-sa
+                namespace: uag-execution
+      context:
+        - name: targetNamespace
+          apiCall:
+            urlPath: "/api/v1/namespaces/{{request.namespace}}"
+            jmesPath: "@"
+      validate:
+        message: "uag-executor-sa may only mutate workloads in uag-workloads or uag.io/shadow=true namespaces (never uag-governance or kube-system)."
+        deny:
+          conditions:
+            any:
+              - key: "{{request.namespace}}"
+                operator: In
+                value: ["uag-governance", "kube-system"]
+              - all:
+                  - key: "{{request.namespace}}"
+                    operator: NotEquals
+                    value: "uag-workloads"
+                  - key: "{{targetNamespace.metadata.labels.\"uag.io/shadow\" || ''}}"
+                    operator: NotEquals
+                    value: "true"

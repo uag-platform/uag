@@ -1,0 +1,47 @@
+{
+  "$id": "https://uag.dev/schemas/v0.5/compliance-attestation.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Regulatory and policy compliance attestation produced by ComplianceAgent.",
+  "properties": {
+    "attestation_id": {
+      "title": "Attestation Id",
+      "type": "string"
+    },
+    "compliance_agent_id": {
+      "title": "Compliance Agent Id",
+      "type": "string"
+    },
+    "compliant": {
+      "title": "Compliant",
+      "type": "boolean"
+    },
+    "frameworks": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Frameworks",
+      "type": "array"
+    },
+    "notes": {
+      "default": "",
+      "title": "Notes",
+      "type": "string"
+    },
+    "proposal_id": {
+      "title": "Proposal Id",
+      "type": "string"
+    },
+    "signature": {
+      "default": "",
+      "title": "Signature",
+      "type": "string"
+    }
+  },
+  "required": [
+    "proposal_id",
+    "compliance_agent_id",
+    "compliant"
+  ],
+  "title": "ComplianceAttestation",
+  "type": "object"
+}

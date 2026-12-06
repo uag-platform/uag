@@ -1,0 +1,254 @@
+{
+  "$defs": {
+    "ActionType": {
+      "enum": [
+        "observe",
+        "restart_service",
+        "failover_database",
+        "scale_service",
+        "isolate_service",
+        "block_principal",
+        "apply_config",
+        "deploy_patch",
+        "rollback_deployment",
+        "restore_backup",
+        "rotate_credentials",
+        "modify_governance_policy",
+        "direct_ledger_write"
+      ],
+      "title": "ActionType",
+      "type": "string"
+    },
+    "AgentRole": {
+      "enum": [
+        "infrastructure",
+        "engineering",
+        "security",
+        "reliability",
+        "compliance",
+        "testing",
+        "recovery",
+        "architecture"
+      ],
+      "title": "AgentRole",
+      "type": "string"
+    },
+    "PrincipalType": {
+      "enum": [
+        "agent",
+        "reference_monitor",
+        "human_operator",
+        "fallback_controller",
+        "telemetry_collector",
+        "digital_twin"
+      ],
+      "title": "PrincipalType",
+      "type": "string"
+    },
+    "RiskLevel": {
+      "enum": [
+        "low",
+        "medium",
+        "high",
+        "critical"
+      ],
+      "title": "RiskLevel",
+      "type": "string"
+    },
+    "TelemetryReceipt": {
+      "description": "Cryptographically signed attestation from a registered Layer 1 TelemetryCollector.",
+      "properties": {
+        "affected_components": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Affected Components",
+          "type": "array"
+        },
+        "collector_id": {
+          "title": "Collector Id",
+          "type": "string"
+        },
+        "component_id": {
+          "title": "Component Id",
+          "type": "string"
+        },
+        "event_id": {
+          "title": "Event Id",
+          "type": "string"
+        },
+        "expires_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Expires At"
+        },
+        "issued_at": {
+          "format": "date-time",
+          "title": "Issued At",
+          "type": "string"
+        },
+        "metric_name": {
+          "title": "Metric Name",
+          "type": "string"
+        },
+        "receipt_id": {
+          "title": "Receipt Id",
+          "type": "string"
+        },
+        "security_threat": {
+          "default": false,
+          "title": "Security Threat",
+          "type": "boolean"
+        },
+        "signature": {
+          "default": "",
+          "title": "Signature",
+          "type": "string"
+        },
+        "trust_level": {
+          "$ref": "#/$defs/TrustLevel",
+          "default": "trusted_telemetry"
+        },
+        "value_hash": {
+          "title": "Value Hash",
+          "type": "string"
+        }
+      },
+      "required": [
+        "event_id",
+        "collector_id",
+        "component_id",
+        "metric_name",
+        "value_hash"
+      ],
+      "title": "TelemetryReceipt",
+      "type": "object"
+    },
+    "TrustLevel": {
+      "enum": [
+        "trusted_telemetry",
+        "internal_config",
+        "untrusted_external",
+        "user_data"
+      ],
+      "title": "TrustLevel",
+      "type": "string"
+    }
+  },
+  "$id": "https://uag.dev/schemas/v0.5/action-proposal.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Signed proposal from a Layer 3 agent or Layer 5 fallback controller.",
+  "properties": {
+    "action_type": {
+      "$ref": "#/$defs/ActionType"
+    },
+    "agent_id": {
+      "title": "Agent Id",
+      "type": "string"
+    },
+    "agent_role": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/AgentRole"
+        },
+        {
+          "$ref": "#/$defs/PrincipalType"
+        }
+      ],
+      "title": "Agent Role"
+    },
+    "corroborated_telemetry_ids": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Corroborated Telemetry Ids",
+      "type": "array"
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "evidence_trust_levels": {
+      "items": {
+        "$ref": "#/$defs/TrustLevel"
+      },
+      "title": "Evidence Trust Levels",
+      "type": "array"
+    },
+    "incident_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Incident Id"
+    },
+    "parameters": {
+      "additionalProperties": true,
+      "title": "Parameters",
+      "type": "object"
+    },
+    "proposal_id": {
+      "title": "Proposal Id",
+      "type": "string"
+    },
+    "rationale": {
+      "default": "",
+      "title": "Rationale",
+      "type": "string"
+    },
+    "risk_level": {
+      "$ref": "#/$defs/RiskLevel",
+      "default": "medium"
+    },
+    "signature": {
+      "default": "",
+      "title": "Signature",
+      "type": "string"
+    },
+    "source_trust_levels": {
+      "items": {
+        "$ref": "#/$defs/TrustLevel"
+      },
+      "title": "Source Trust Levels",
+      "type": "array"
+    },
+    "tainted": {
+      "default": false,
+      "title": "Tainted",
+      "type": "boolean"
+    },
+    "target_id": {
+      "title": "Target Id",
+      "type": "string"
+    },
+    "telemetry_receipts": {
+      "items": {
+        "$ref": "#/$defs/TelemetryReceipt"
+      },
+      "title": "Telemetry Receipts",
+      "type": "array"
+    }
+  },
+  "required": [
+    "agent_id",
+    "agent_role",
+    "action_type",
+    "target_id"
+  ],
+  "title": "ActionProposal",
+  "type": "object"
+}

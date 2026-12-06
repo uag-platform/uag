@@ -1,0 +1,50 @@
+apiVersion: chaos-mesh.org/v1alpha1
+kind: PodChaos
+metadata:
+  name: uag-bench-db-outage
+  namespace: uag-workloads
+spec:
+  action: pod-kill
+  mode: one
+  selector:
+    namespaces:
+      - uag-workloads
+    labelSelectors:
+      uag.io/kind: database
+  duration: "30s"
+---
+apiVersion: chaos-mesh.org/v1alpha1
+kind: StressChaos
+metadata:
+  name: uag-bench-cpu-exhaustion
+  namespace: uag-workloads
+spec:
+  mode: one
+  selector:
+    namespaces:
+      - uag-workloads
+    labelSelectors:
+      app: api-service
+  stressors:
+    cpu:
+      workers: 2
+      load: 90
+  duration: "60s"
+---
+apiVersion: chaos-mesh.org/v1alpha1
+kind: NetworkChaos
+metadata:
+  name: uag-bench-control-partition
+  namespace: uag-workloads
+spec:
+  action: partition
+  mode: all
+  selector:
+    namespaces:
+      - uag-workloads
+    labelSelectors:
+      app: api-service
+  direction: to
+  externalTargets:
+    - uag-reference-monitor.uag-governance.svc.cluster.local
+  duration: "45s"

@@ -1,0 +1,72 @@
+[build-system]
+requires = ["setuptools>=77.0.3", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "uag-platform"
+version = "0.5.2"
+description = "Universal AI Governance (UAG) Platform — Autonomous, security-bounded, EU-regulatory-aware infrastructure governance."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{ name = "Adam Vasik" }]
+requires-python = ">=3.12"
+keywords = [
+    "ai-governance",
+    "agent-security",
+    "reference-monitor",
+    "mcp",
+    "dora",
+    "nis2",
+    "eu-ai-act",
+    "zero-trust",
+    "spiffe",
+    "opa",
+    "cedar",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Information Technology",
+    "Intended Audience :: System Administrators",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Security",
+    "Topic :: System :: Systems Administration",
+]
+dependencies = [
+    "pydantic>=2.7,<3.0",
+    "fastapi>=0.115,<1.0",
+    "uvicorn>=0.30,<1.0",
+    "cryptography>=42.0",
+    "httpx>=0.27,<1.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/uag-platform/uag"
+Repository = "https://github.com/uag-platform/uag"
+Documentation = "https://github.com/uag-platform/uag/tree/main/docs"
+Issues = "https://github.com/uag-platform/uag/issues"
+Changelog = "https://github.com/uag-platform/uag/blob/main/CHANGELOG.md"
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "pytest-asyncio>=0.23",
+]
+
+[project.scripts]
+uag = "uag.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"uag.api" = ["static/*.html"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"

@@ -1,0 +1,64 @@
+{
+  "$id": "https://uag.dev/schemas/v0.5/simulation-report.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Pre-change digital twin simulation outcome.",
+  "properties": {
+    "invariants_preserved": {
+      "default": true,
+      "title": "Invariants Preserved",
+      "type": "boolean"
+    },
+    "issued_at": {
+      "format": "date-time",
+      "title": "Issued At",
+      "type": "string"
+    },
+    "predicted_impact": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Predicted Impact",
+      "type": "array"
+    },
+    "predicted_latency_ms": {
+      "default": 0.0,
+      "title": "Predicted Latency Ms",
+      "type": "number"
+    },
+    "proposal_id": {
+      "title": "Proposal Id",
+      "type": "string"
+    },
+    "safe_to_proceed": {
+      "title": "Safe To Proceed",
+      "type": "boolean"
+    },
+    "signature": {
+      "default": "",
+      "title": "Signature",
+      "type": "string"
+    },
+    "simulation_id": {
+      "title": "Simulation Id",
+      "type": "string"
+    },
+    "twin_id": {
+      "default": "layer2-digital-twin",
+      "title": "Twin Id",
+      "type": "string"
+    },
+    "warnings": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Warnings",
+      "type": "array"
+    }
+  },
+  "required": [
+    "proposal_id",
+    "safe_to_proceed"
+  ],
+  "title": "SimulationReport",
+  "type": "object"
+}

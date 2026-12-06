@@ -1,0 +1,380 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: uag-reference-monitor
+  namespace: uag-governance
+  labels:
+    app: uag-reference-monitor
+spec:
+  serviceName: uag-reference-monitor
+  replicas: 1
+  selector:
+    matchLabels:
+      app: uag-reference-monitor
+  template:
+    metadata:
+      labels:
+        app: uag-reference-monitor
+    spec:
+      serviceAccountName: uag-monitor-sa
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+      containers:
+        - name: monitor
+          image: ghcr.io/uag-platform/uag:0.5.2
+          args:
+            - serve-monitor
+            - --host
+            - 0.0.0.0
+            - --port
+            - "8081"
+            - --adapter
+            - cloud-nis2
+            - --autonomy-level
+            - "2"
+            - --state-db
+            - /var/lib/uag/monitor_state.db
+            - --identity-db
+            - /var/lib/uag/identity.db
+            - --audit-log
+            - /var/lib/uag/audit.jsonl
+            - --key-file
+            - /var/lib/uag/monitor.pkcs8.pem
+            - --export-public-key
+            - /var/lib/uag/monitor.pub.pem
+            - --ssl-certfile
+            - /etc/uag/tls/tls.crt
+            - --ssl-keyfile
+            - /etc/uag/tls/tls.key
+            - --ssl-ca-certs
+            - /etc/uag/tls/ca.crt
+            - --require-mtls
+          env:
+            - name: UAG_MONITOR_SERVICE_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: uag-service-tokens
+                  key: monitor-service-token
+            - name: UAG_EXECUTOR_AUDIT_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: uag-service-tokens
+                  key: executor-audit-token
+            - name: UAG_MONITOR_KEY_PASSPHRASE
+              valueFrom:
+                secretKeyRef:
+                  name: uag-service-tokens
+                  key: monitor-key-passphrase
+          ports:
+            - containerPort: 8081
+          volumeMounts:
+            - name: uag-data
+              mountPath: /var/lib/uag
+            - name: tls-certs
+              mountPath: /etc/uag/tls
+              readOnly: true
+          readinessProbe:
+            tcpSocket:
+              port: 8081
+      volumes:
+        - name: tls-certs
+          secret:
+            secretName: uag-monitor-tls
+  volumeClaimTemplates:
+    - metadata:
+        name: uag-data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 1Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: uag-reference-monitor
+  namespace: uag-governance
+spec:
+  selector:
+    app: uag-reference-monitor
+  ports:
+    - port: 8081
+      targetPort: 8081
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: uag-controlled-executor
+  namespace: uag-execution
+  labels:
+    app: uag-controlled-executor
+spec:
+  serviceName: uag-controlled-executor
+  replicas: 1
+  selector:
+    matchLabels:
+      app: uag-controlled-executor
+  template:
+    metadata:
+      labels:
+        app: uag-controlled-executor
+    spec:
+      serviceAccountName: uag-executor-sa
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+      containers:
+        - name: executor
+          image: ghcr.io/uag-platform/uag:0.5.2
+          args:
+            - serve-executor
+            - --host
+            - 0.0.0.0
+            - --port
+            - "8082"
+            - --adapter
+            - cloud-nis2
+            - --connector
+            - kubernetes
+            - --k8s-server
+            - https://kubernetes.default.svc
+            - --namespace
+            - uag-workloads
+            - --k8s-token-file
+            - /var/run/secrets/kubernetes.io/serviceaccount/token
+            - --k8s-ca-cert
+            - /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+            - --k8s-poll-rollout
+            - --k8s-shadow-mode
+            - ephemeral-namespace
+            - --k8s-shadow-ttl
+            - "300"
+            - --monitor-url
+            - https://uag-reference-monitor.uag-governance.svc.cluster.local:8081
+            - --monitor-public-key-file
+            - /etc/uag/monitor.pub.pem
+            - --state-db
+            - /var/lib/uag/executor_state.db
+            - --ssl-certfile
+            - /etc/uag/tls/tls.crt
+            - --ssl-keyfile
+            - /etc/uag/tls/tls.key
+            - --ssl-ca-certs
+            - /etc/uag/tls/ca.crt
+            - --require-mtls
+          env:
+            - name: UAG_EXECUTOR_SERVICE_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: uag-service-tokens
+                  key: executor-service-token
+            - name: UAG_MONITOR_SERVICE_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: uag-service-tokens
+                  key: executor-audit-token
+          ports:
+            - containerPort: 8082
+          volumeMounts:
+            - name: uag-data
+              mountPath: /var/lib/uag
+            - name: monitor-pubkey
+              mountPath: /etc/uag/monitor.pub.pem
+              subPath: monitor.pub.pem
+              readOnly: true
+            - name: tls-certs
+              mountPath: /etc/uag/tls
+              readOnly: true
+          readinessProbe:
+            tcpSocket:
+              port: 8082
+      volumes:
+        - name: monitor-pubkey
+          configMap:
+            name: uag-monitor-public-key
+        - name: tls-certs
+          secret:
+            secretName: uag-executor-tls
+  volumeClaimTemplates:
+    - metadata:
+        name: uag-data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 1Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: uag-controlled-executor
+  namespace: uag-execution
+spec:
+  selector:
+    app: uag-controlled-executor
+  ports:
+    - port: 8082
+      targetPort: 8082
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: uag-otel-collector
+  namespace: uag-governance
+  labels:
+    app: uag-otel-collector
+spec:
+  serviceName: uag-otel-collector
+  replicas: 1
+  selector:
+    matchLabels:
+      app: uag-otel-collector
+  template:
+    metadata:
+      labels:
+        app: uag-otel-collector
+    spec:
+      serviceAccountName: uag-otel-sa
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+      containers:
+        - name: otel
+          image: ghcr.io/uag-platform/uag:0.5.2
+          args:
+            - serve-otel
+            - --host
+            - 0.0.0.0
+            - --port
+            - "4318"
+            - --key-file
+            - /var/lib/uag/otel.pkcs8.pem
+            - --ssl-certfile
+            - /etc/uag/tls/tls.crt
+            - --ssl-keyfile
+            - /etc/uag/tls/tls.key
+            - --ssl-ca-certs
+            - /etc/uag/tls/ca.crt
+            - --require-mtls
+          env:
+            - name: UAG_OTEL_INGEST_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: uag-service-tokens
+                  key: otel-ingest-token
+            - name: UAG_OTEL_KEY_PASSPHRASE
+              valueFrom:
+                secretKeyRef:
+                  name: uag-service-tokens
+                  key: otel-key-passphrase
+          ports:
+            - containerPort: 4318
+          volumeMounts:
+            - name: uag-data
+              mountPath: /var/lib/uag
+            - name: tls-certs
+              mountPath: /etc/uag/tls
+              readOnly: true
+          readinessProbe:
+            tcpSocket:
+              port: 4318
+      volumes:
+        - name: tls-certs
+          secret:
+            secretName: uag-otel-tls
+  volumeClaimTemplates:
+    - metadata:
+        name: uag-data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 1Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: uag-otel-collector
+  namespace: uag-governance
+spec:
+  selector:
+    app: uag-otel-collector
+  ports:
+    - port: 4318
+      targetPort: 4318
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: isolate-layer5-monitor
+  namespace: uag-governance
+spec:
+  podSelector:
+    matchLabels:
+      app: uag-reference-monitor
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              uag.io/layer: layer4
+        - namespaceSelector:
+            matchLabels:
+              uag.io/layer: control-plane
+      ports:
+        - protocol: TCP
+          port: 8081
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: uag-otel-ingress
+  namespace: uag-governance
+spec:
+  podSelector:
+    matchLabels:
+      app: uag-otel-collector
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              uag.io/layer: workloads
+        - namespaceSelector:
+            matchLabels:
+              uag.io/layer: layer4
+        - namespaceSelector:
+            matchLabels:
+              uag.io/layer: control-plane
+      ports:
+        - protocol: TCP
+          port: 4318
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: uag-executor-ingress
+  namespace: uag-execution
+spec:
+  podSelector:
+    matchLabels:
+      app: uag-controlled-executor
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              uag.io/layer: control-plane
+      ports:
+        - protocol: TCP
+          port: 8082

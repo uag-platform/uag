@@ -1,0 +1,80 @@
+{
+  "$defs": {
+    "ActionType": {
+      "enum": [
+        "observe",
+        "restart_service",
+        "failover_database",
+        "scale_service",
+        "isolate_service",
+        "block_principal",
+        "apply_config",
+        "deploy_patch",
+        "rollback_deployment",
+        "restore_backup",
+        "rotate_credentials",
+        "modify_governance_policy",
+        "direct_ledger_write"
+      ],
+      "title": "ActionType",
+      "type": "string"
+    }
+  },
+  "$id": "https://uag.dev/schemas/v0.5/execution-grant.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Short-lived, single-use capability token signed by ReferenceMonitor.",
+  "properties": {
+    "action_type": {
+      "$ref": "#/$defs/ActionType"
+    },
+    "expires_at": {
+      "format": "date-time",
+      "title": "Expires At",
+      "type": "string"
+    },
+    "grant_id": {
+      "title": "Grant Id",
+      "type": "string"
+    },
+    "issued_at": {
+      "format": "date-time",
+      "title": "Issued At",
+      "type": "string"
+    },
+    "issued_by": {
+      "default": "reference-monitor",
+      "title": "Issued By",
+      "type": "string"
+    },
+    "nonce": {
+      "title": "Nonce",
+      "type": "string"
+    },
+    "params_hash": {
+      "title": "Params Hash",
+      "type": "string"
+    },
+    "proposal_id": {
+      "title": "Proposal Id",
+      "type": "string"
+    },
+    "signature": {
+      "default": "",
+      "title": "Signature",
+      "type": "string"
+    },
+    "target_id": {
+      "title": "Target Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "proposal_id",
+    "action_type",
+    "target_id",
+    "params_hash",
+    "expires_at"
+  ],
+  "title": "ExecutionGrant",
+  "type": "object"
+}

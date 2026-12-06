@@ -1,0 +1,112 @@
+{
+  "$id": "https://uag.dev/schemas/v0.5/transparency-checkpoint.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "External transparency log / TSA checkpoint anchoring an audit chain tip.",
+  "properties": {
+    "anchor_public_key_pem": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Anchor Public Key Pem"
+    },
+    "anchor_signature": {
+      "default": "",
+      "title": "Anchor Signature",
+      "type": "string"
+    },
+    "anchor_type": {
+      "title": "Anchor Type",
+      "type": "string"
+    },
+    "chain_tip_hash": {
+      "title": "Chain Tip Hash",
+      "type": "string"
+    },
+    "checkpoint_digest": {
+      "title": "Checkpoint Digest",
+      "type": "string"
+    },
+    "entry_body": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Entry Body"
+    },
+    "entry_uuid": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Entry Uuid"
+    },
+    "inclusion_proof": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Inclusion Proof"
+    },
+    "integrated_time": {
+      "title": "Integrated Time",
+      "type": "string"
+    },
+    "integrated_time_unix": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Integrated Time Unix"
+    },
+    "log_id": {
+      "title": "Log Id",
+      "type": "string"
+    },
+    "log_index": {
+      "title": "Log Index",
+      "type": "integer"
+    },
+    "record_count": {
+      "title": "Record Count",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "anchor_type",
+    "log_id",
+    "log_index",
+    "integrated_time",
+    "chain_tip_hash",
+    "record_count",
+    "checkpoint_digest"
+  ],
+  "title": "TransparencyCheckpoint",
+  "type": "object"
+}

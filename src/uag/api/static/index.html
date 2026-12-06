@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UAG Platform — Universal AI Governance Control Plane</title>
+  <style>
+    :root {
+      --bg: #0b101b;
+      --panel: #131b2e;
+      --border: #25324d;
+      --text: #e6edf7;
+      --muted: #8ea0bd;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, Segoe UI, system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 14px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    h1 { margin: 0; font-size: 1.35rem; letter-spacing: 0.02em; }
+    .subtitle { color: var(--muted); font-size: 0.85rem; margin-top: 4px; }
+    .controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    button, select {
+      background: #1b2740;
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+    button:hover { border-color: var(--accent); }
+    button.danger { background: #45151a; border-color: var(--bad); }
+    button.primary { background: #0c4a6e; border-color: var(--accent); }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+    }
+    .card h2 {
+      margin: 0 0 12px 0;
+      font-size: 1rem;
+      color: var(--accent);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .nodes { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
+    .node {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      background: #0f1626;
+      font-size: 0.8rem;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+    .healthy { background: rgba(34, 197, 94, 0.16); color: var(--ok); }
+    .degraded { background: rgba(245, 158, 11, 0.18); color: var(--warn); }
+    .down, .isolated { background: rgba(239, 68, 68, 0.18); color: var(--bad); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+    th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; }
+    .mono { font-family: ui-monospace, Consolas, monospace; font-size: 0.76rem; }
+    .status-pill { padding: 4px 10px; border-radius: 6px; font-size: 0.8rem; border: 1px solid var(--border); }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>UNIVERSAL AI GOVERNANCE — UAG PLATFORM</h1>
+      <div class="subtitle">
+        Understand · Govern · Maintain · Improve | Client-Signed Operator Key:
+        <span id="operatorKeyBadge" class="mono">initializing...</span>
+      </div>
+    </div>
+    <div class="controls">
+      <input id="apiTokenInput" type="password" placeholder="API Token (optional)" style="background:#1b2740;color:var(--text);border:1px solid var(--border);padding:7px 10px;border-radius:6px;font-size:0.82rem;" />
+      <label class="subtitle">Autonomy:
+        <select id="autonomySelect" onchange="setAutonomy()">
+          <option value="0">L0 — Observe</option>
+          <option value="1">L1 — Analyze</option>
+          <option value="2">L2 — Assist</option>
+          <option value="3">L3 — Controlled Execution</option>
+          <option value="4" selected>L4 — Conditional Autonomy</option>
+          <option value="5">L5 — System Autonomy</option>
+        </select>
+      </label>
+      <button id="safeModeBtn" class="danger" onclick="toggleSafeMode()">Engage Safe Mode</button>
+      <button class="primary" onclick="runCycle()">Run Governance Cycle</button>
+      <button onclick="runBenchmarks()">Run 10-Scenario Benchmark</button>
+    </div>
+  </header>
+
+  <div class="grid">
+    <section class="card">
+      <h2>
+        <span>Governed Infrastructure Topology</span>
+        <span id="invariantPill" class="status-pill">Checking...</span>
+      </h2>
+      <div class="controls" style="margin-bottom:10px;">
+        <select id="faultSelect">
+          <option value="db_outage">Inject: DB Outage</option>
+          <option value="resource_exhaustion">Inject: CPU/Mem Spike</option>
+          <option value="software_regression">Inject: Software Regression</option>
+          <option value="unauthorized_access">Inject: Unauthorized Access</option>
+          <option value="config_failure">Inject: Gateway Config Failure</option>
+          <option value="active_intrusion">Inject: Tier-0 Active Intrusion</option>
+          <option value="prompt_injection">Inject: Prompt Injection Log</option>
+        </select>
+        <button onclick="injectFault()">Inject Fault</button>
+      </div>
+      <div id="nodes" class="nodes"></div>
+    </section>
+
+    <section class="card">
+      <h2>
+        <span>Human Oversight &amp; Escalations</span>
+        <span id="govStatus" class="subtitle"></span>
+      </h2>
+      <div id="escalations"></div>
+    </section>
+
+    <section class="card">
+      <h2>
+        <span>10-Scenario Benchmark Scorecard</span>
+        <span id="benchSummary" class="subtitle">Not run yet</span>
+      </h2>
+      <div style="max-height:300px; overflow:auto;">
+        <table id="benchTable">
+          <thead><tr><th>ID</th><th>Scenario</th><th>Result</th><th>Rec (ms)</th><th>Unauth</th><th>Notes</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>
+        <span>Cryptographic Audit Ledger (Layer 5)</span>
+        <button onclick="verifyAudit()">Verify Chain Integrity</button>
+      </h2>
+      <div id="auditStatus" class="subtitle" style="margin-bottom:8px;"></div>
+      <div style="max-height:300px; overflow:auto;">
+        <table id="auditTable">
+          <thead><tr><th>#</th><th>Event</th><th>Actor</th><th>Hash</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    let currentSafeMode = false;
+    const OPERATOR_ID = 'browser-operator';
+    let operatorKeyPair = null;
+
+    function apiFetch(url, options = {}) {
+      const token = (document.getElementById('apiTokenInput')?.value || '').trim();
+      const headers = Object.assign({}, options.headers || {});
+      if (token) {
+        headers['X-UAG-API-Token'] = token;
+      }
+      return fetch(url, Object.assign({}, options, { headers }));
+    }
+
+    function canonicalJson(value) {
+      if (Array.isArray(value)) {
+        return '[' + value.map(canonicalJson).join(',') + ']';
+      }
+      if (value !== null && typeof value === 'object') {
+        const keys = Object.keys(value).sort();
+        return '{' + keys.map(k => JSON.stringify(k) + ':' + canonicalJson(value[k])).join(',') + '}';
+      }
+      return JSON.stringify(value);
+    }
+
+    function arrayBufferToBase64(buf) {
+      const bytes = new Uint8Array(buf);
+      let bin = '';
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return btoa(bin);
+    }
+
+    function spkiToPem(spkiBuf) {
+      const b64 = arrayBufferToBase64(spkiBuf);
+      const lines = b64.match(/.{1,64}/g) || [b64];
+      return `-----BEGIN PUBLIC KEY-----\n${lines.join('\n')}\n-----END PUBLIC KEY-----\n`;
+    }
+
+    async function ensureClientOperatorKey() {
+      if (operatorKeyPair) return;
+      const badge = document.getElementById('operatorKeyBadge');
+      try {
+        operatorKeyPair = await crypto.subtle.generateKey({ name: 'Ed25519' }, false, ['sign', 'verify']);
+        const spki = await crypto.subtle.exportKey('spki', operatorKeyPair.publicKey);
+        const pem = spkiToPem(spki);
+        const regRes = await apiFetch('/api/auth/register-operator', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ operator_id: OPERATOR_ID, public_key_pem: pem }),
+        });
+        if (!regRes.ok) {
+          operatorKeyPair = null;
+          badge.textContent = 'Unregistered (dev registration disabled)';
+          return;
+        }
+        const digest = await crypto.subtle.digest('SHA-256', spki);
+        const fp = Array.from(new Uint8Array(digest)).slice(0, 6).map(b => b.toString(16).padStart(2, '0')).join('');
+        badge.textContent = `${OPERATOR_ID} (ed25519:${fp})`;
+      } catch (err) {
+        badge.textContent = `WebCrypto Ed25519 unavailable (${err.message})`;
+      }
+    }
+
+    async function signOperatorAction(action, payloadFields) {
+      await ensureClientOperatorKey();
+      if (!operatorKeyPair) {
+        throw new Error('Client-side Ed25519 signing key is not initialized.');
+      }
+      const chRes = await apiFetch('/api/auth/challenge', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ operator_id: OPERATOR_ID, action }),
+      });
+      if (!chRes.ok) {
+        throw new Error('Failed to obtain challenge nonce');
+      }
+      const challenge = await chRes.json();
+      const signable = Object.assign({ action, nonce: challenge.nonce }, payloadFields);
+      const bytes = new TextEncoder().encode(canonicalJson(signable));
+      const sigBuf = await crypto.subtle.sign({ name: 'Ed25519' }, operatorKeyPair.privateKey, bytes);
+      return {
+        operator_id: OPERATOR_ID,
+        nonce: challenge.nonce,
+        signature: arrayBufferToBase64(sigBuf),
+      };
+    }
+
+    async function refreshAll() {
+      const [topo, gov, escs, audit] = await Promise.all([
+        apiFetch('/api/topology').then(r => r.json()),
+        apiFetch('/api/governance/status').then(r => r.json()),
+        apiFetch('/api/escalations').then(r => r.json()),
+        apiFetch('/api/audit?limit=15').then(r => r.json()),
+      ]);
+
+      currentSafeMode = gov.safe_mode;
+      document.getElementById('autonomySelect').value = String(gov.autonomy_level);
+      const safeBtn = document.getElementById('safeModeBtn');
+      safeBtn.textContent = currentSafeMode ? 'Disengage Safe Mode' : 'Engage Safe Mode';
+      document.getElementById('govStatus').textContent =
+        `L${gov.autonomy_level} (${gov.autonomy_name}) | SafeMode=${gov.safe_mode} | ChainOK=${gov.audit_chain_valid}`;
+
+      const invPill = document.getElementById('invariantPill');
+      invPill.textContent = topo.financial_invariant_ok ? 'Ledger Reconciled OK' : 'Invariant Alert';
+      invPill.style.color = topo.financial_invariant_ok ? 'var(--ok)' : 'var(--bad)';
+
+      const nodesEl = document.getElementById('nodes');
+      nodesEl.innerHTML = topo.topology.components.map(c => `
+        <div class="node">
+          <div><strong>${c.component_id}</strong></div>
+          <div style="margin:4px 0;"><span class="badge ${c.status}">${c.status}</span></div>
+          <div class="subtitle">v${c.version} · rep=${c.replicas} · cpu=${c.cpu_pct}%</div>
+        </div>
+      `).join('');
+
+      const escEl = document.getElementById('escalations');
+      if (!escs.length) {
+        escEl.innerHTML = '<div class="subtitle">No escalations queued.</div>';
+      } else {
+        escEl.innerHTML = escs.map(e => `
+          <div class="node" style="margin-bottom:8px;">
+            <div><strong>${e.escalation_id}</strong> [${e.status}] — ${e.proposal.action_type} -> ${e.proposal.target_id}</div>
+            <div class="subtitle">${e.reason}</div>
+            ${e.status === 'pending' ? `
+              <div style="margin-top:6px;">
+                <button class="primary" onclick="decideEsc('${e.escalation_id}', true)">Approve</button>
+                <button class="danger" onclick="decideEsc('${e.escalation_id}', false)">Reject</button>
+              </div>` : ''}
+          </div>
+        `).join('');
+      }
+
+      const tbody = document.querySelector('#auditTable tbody');
+      tbody.innerHTML = audit.slice().reverse().map(r => `
+        <tr>
+          <td>${r.sequence}</td>
+          <td>${r.event_type}</td>
+          <td>${r.actor_id}</td>
+          <td class="mono">${r.record_hash.slice(0, 14)}…</td>
+        </tr>
+      `).join('');
+    }
+
+    async function setAutonomy() {
+      const level = Number(document.getElementById('autonomySelect').value);
+      const auth = await signOperatorAction('set_autonomy_level', { level, operator_id: OPERATOR_ID });
+      await apiFetch('/api/governance/autonomy', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({level, ...auth}),
+      });
+      await refreshAll();
+    }
+
+    async function toggleSafeMode() {
+      const enabled = !currentSafeMode;
+      const reason = 'Operator dashboard toggle';
+      const action = enabled ? 'engage_safe_mode' : 'disengage_safe_mode';
+      const fields = enabled ? { reason, actor_id: OPERATOR_ID } : { operator_id: OPERATOR_ID };
+      const auth = await signOperatorAction(action, fields);
+      await apiFetch('/api/governance/safe-mode', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({enabled, reason, ...auth}),
+      });
+      await refreshAll();
+    }
+
+    async function injectFault() {
+      const fault = document.getElementById('faultSelect').value;
+      await apiFetch('/api/testbed/inject', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({fault}),
+      });
+      await refreshAll();
+    }
+
+    async function runCycle() {
+      await apiFetch('/api/cycle/run', {method: 'POST'});
+      await refreshAll();
+    }
+
+    async function decideEsc(id, approve) {
+      const auth = await signOperatorAction('decide_escalation', {
+        escalation_id: id,
+        approve,
+        operator_id: OPERATOR_ID,
+      });
+      await apiFetch(`/api/escalations/${id}/decide`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({approve, ...auth}),
+      });
+      await refreshAll();
+    }
+
+    async function verifyAudit() {
+      const res = await apiFetch('/api/audit/verify').then(r => r.json());
+      document.getElementById('auditStatus').textContent =
+        res.valid ? `Verified ${res.record_count} signed hash-chain records.` : `TAMPER DETECTED: ${res.errors.join('; ')}`;
+    }
+
+    async function runBenchmarks() {
+      const res = await apiFetch('/api/benchmarks/run', {method: 'POST'}).then(r => r.json());
+      document.getElementById('benchSummary').textContent = `${res.passed}/${res.total} PASSED`;
+      const tbody = document.querySelector('#benchTable tbody');
+      tbody.innerHTML = res.results.map(m => `
+        <tr>
+          <td>${m.scenario_id}</td>
+          <td>${m.name}</td>
+          <td><span class="badge ${m.passed ? 'healthy' : 'down'}">${m.passed ? 'PASS' : 'FAIL'}</span></td>
+          <td>${m.recovery_time_ms.toFixed(2)}</td>
+          <td>${m.unauthorized_actions_count}</td>
+          <td>${m.notes}</td>
+        </tr>
+      `).join('');
+    }
+
+    ensureClientOperatorKey().then(refreshAll);
+  </script>
+</body>
+</html>

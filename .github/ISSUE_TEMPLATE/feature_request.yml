@@ -1,0 +1,24 @@
+name: Feature Request
+description: Propose a new connector, adapter, protocol enhancement, or governance control
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: What capability or improvement are you proposing?
+    validations:
+      required: true
+  - type: textarea
+    id: motivation
+    attributes:
+      label: Motivation & Use Case
+      description: Which governance layer, connector, adapter, or regulatory control does this address?
+    validations:
+      required: true
+  - type: textarea
+    id: security_impact
+    attributes:
+      label: Security & Protocol Impact
+      description: Any implications for Layer 4/5 trust boundaries, UAG-Core schemas, or fail-closed guarantees.

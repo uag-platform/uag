@@ -1,0 +1,91 @@
+{
+  "$defs": {
+    "TrustLevel": {
+      "enum": [
+        "trusted_telemetry",
+        "internal_config",
+        "untrusted_external",
+        "user_data"
+      ],
+      "title": "TrustLevel",
+      "type": "string"
+    }
+  },
+  "$id": "https://uag.dev/schemas/v0.5/telemetry-receipt.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Cryptographically signed attestation from a registered Layer 1 TelemetryCollector.",
+  "properties": {
+    "affected_components": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Affected Components",
+      "type": "array"
+    },
+    "collector_id": {
+      "title": "Collector Id",
+      "type": "string"
+    },
+    "component_id": {
+      "title": "Component Id",
+      "type": "string"
+    },
+    "event_id": {
+      "title": "Event Id",
+      "type": "string"
+    },
+    "expires_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Expires At"
+    },
+    "issued_at": {
+      "format": "date-time",
+      "title": "Issued At",
+      "type": "string"
+    },
+    "metric_name": {
+      "title": "Metric Name",
+      "type": "string"
+    },
+    "receipt_id": {
+      "title": "Receipt Id",
+      "type": "string"
+    },
+    "security_threat": {
+      "default": false,
+      "title": "Security Threat",
+      "type": "boolean"
+    },
+    "signature": {
+      "default": "",
+      "title": "Signature",
+      "type": "string"
+    },
+    "trust_level": {
+      "$ref": "#/$defs/TrustLevel",
+      "default": "trusted_telemetry"
+    },
+    "value_hash": {
+      "title": "Value Hash",
+      "type": "string"
+    }
+  },
+  "required": [
+    "event_id",
+    "collector_id",
+    "component_id",
+    "metric_name",
+    "value_hash"
+  ],
+  "title": "TelemetryReceipt",
+  "type": "object"
+}

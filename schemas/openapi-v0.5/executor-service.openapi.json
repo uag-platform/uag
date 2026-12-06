@@ -1,0 +1,498 @@
+{
+  "components": {
+    "schemas": {
+      "ActionProposal": {
+        "description": "Signed proposal from a Layer 3 agent or Layer 5 fallback controller.",
+        "properties": {
+          "action_type": {
+            "$ref": "#/components/schemas/ActionType"
+          },
+          "agent_id": {
+            "title": "Agent Id",
+            "type": "string"
+          },
+          "agent_role": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AgentRole"
+              },
+              {
+                "$ref": "#/components/schemas/PrincipalType"
+              }
+            ],
+            "title": "Agent Role"
+          },
+          "corroborated_telemetry_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Corroborated Telemetry Ids",
+            "type": "array"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "evidence_trust_levels": {
+            "items": {
+              "$ref": "#/components/schemas/TrustLevel"
+            },
+            "title": "Evidence Trust Levels",
+            "type": "array"
+          },
+          "incident_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incident Id"
+          },
+          "parameters": {
+            "additionalProperties": true,
+            "title": "Parameters",
+            "type": "object"
+          },
+          "proposal_id": {
+            "title": "Proposal Id",
+            "type": "string"
+          },
+          "rationale": {
+            "default": "",
+            "title": "Rationale",
+            "type": "string"
+          },
+          "risk_level": {
+            "$ref": "#/components/schemas/RiskLevel",
+            "default": "medium"
+          },
+          "signature": {
+            "default": "",
+            "title": "Signature",
+            "type": "string"
+          },
+          "source_trust_levels": {
+            "items": {
+              "$ref": "#/components/schemas/TrustLevel"
+            },
+            "title": "Source Trust Levels",
+            "type": "array"
+          },
+          "tainted": {
+            "default": false,
+            "title": "Tainted",
+            "type": "boolean"
+          },
+          "target_id": {
+            "title": "Target Id",
+            "type": "string"
+          },
+          "telemetry_receipts": {
+            "items": {
+              "$ref": "#/components/schemas/TelemetryReceipt"
+            },
+            "title": "Telemetry Receipts",
+            "type": "array"
+          }
+        },
+        "required": [
+          "agent_id",
+          "agent_role",
+          "action_type",
+          "target_id"
+        ],
+        "title": "ActionProposal",
+        "type": "object"
+      },
+      "ActionType": {
+        "enum": [
+          "observe",
+          "restart_service",
+          "failover_database",
+          "scale_service",
+          "isolate_service",
+          "block_principal",
+          "apply_config",
+          "deploy_patch",
+          "rollback_deployment",
+          "restore_backup",
+          "rotate_credentials",
+          "modify_governance_policy",
+          "direct_ledger_write"
+        ],
+        "title": "ActionType",
+        "type": "string"
+      },
+      "AgentRole": {
+        "enum": [
+          "infrastructure",
+          "engineering",
+          "security",
+          "reliability",
+          "compliance",
+          "testing",
+          "recovery",
+          "architecture"
+        ],
+        "title": "AgentRole",
+        "type": "string"
+      },
+      "ExecuteGrantRequest": {
+        "properties": {
+          "grant": {
+            "$ref": "#/components/schemas/ExecutionGrant"
+          },
+          "proposal": {
+            "$ref": "#/components/schemas/ActionProposal"
+          }
+        },
+        "required": [
+          "grant",
+          "proposal"
+        ],
+        "title": "ExecuteGrantRequest",
+        "type": "object"
+      },
+      "ExecutionGrant": {
+        "description": "Short-lived, single-use capability token signed by ReferenceMonitor.",
+        "properties": {
+          "action_type": {
+            "$ref": "#/components/schemas/ActionType"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "grant_id": {
+            "title": "Grant Id",
+            "type": "string"
+          },
+          "issued_at": {
+            "format": "date-time",
+            "title": "Issued At",
+            "type": "string"
+          },
+          "issued_by": {
+            "default": "reference-monitor",
+            "title": "Issued By",
+            "type": "string"
+          },
+          "nonce": {
+            "title": "Nonce",
+            "type": "string"
+          },
+          "params_hash": {
+            "title": "Params Hash",
+            "type": "string"
+          },
+          "proposal_id": {
+            "title": "Proposal Id",
+            "type": "string"
+          },
+          "signature": {
+            "default": "",
+            "title": "Signature",
+            "type": "string"
+          },
+          "target_id": {
+            "title": "Target Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "proposal_id",
+          "action_type",
+          "target_id",
+          "params_hash",
+          "expires_at"
+        ],
+        "title": "ExecutionGrant",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "PrincipalType": {
+        "enum": [
+          "agent",
+          "reference_monitor",
+          "human_operator",
+          "fallback_controller",
+          "telemetry_collector",
+          "digital_twin"
+        ],
+        "title": "PrincipalType",
+        "type": "string"
+      },
+      "RiskLevel": {
+        "enum": [
+          "low",
+          "medium",
+          "high",
+          "critical"
+        ],
+        "title": "RiskLevel",
+        "type": "string"
+      },
+      "TelemetryReceipt": {
+        "description": "Cryptographically signed attestation from a registered Layer 1 TelemetryCollector.",
+        "properties": {
+          "affected_components": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Affected Components",
+            "type": "array"
+          },
+          "collector_id": {
+            "title": "Collector Id",
+            "type": "string"
+          },
+          "component_id": {
+            "title": "Component Id",
+            "type": "string"
+          },
+          "event_id": {
+            "title": "Event Id",
+            "type": "string"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "issued_at": {
+            "format": "date-time",
+            "title": "Issued At",
+            "type": "string"
+          },
+          "metric_name": {
+            "title": "Metric Name",
+            "type": "string"
+          },
+          "receipt_id": {
+            "title": "Receipt Id",
+            "type": "string"
+          },
+          "security_threat": {
+            "default": false,
+            "title": "Security Threat",
+            "type": "boolean"
+          },
+          "signature": {
+            "default": "",
+            "title": "Signature",
+            "type": "string"
+          },
+          "trust_level": {
+            "$ref": "#/components/schemas/TrustLevel",
+            "default": "trusted_telemetry"
+          },
+          "value_hash": {
+            "title": "Value Hash",
+            "type": "string"
+          }
+        },
+        "required": [
+          "event_id",
+          "collector_id",
+          "component_id",
+          "metric_name",
+          "value_hash"
+        ],
+        "title": "TelemetryReceipt",
+        "type": "object"
+      },
+      "TrustLevel": {
+        "enum": [
+          "trusted_telemetry",
+          "internal_config",
+          "untrusted_external",
+          "user_data"
+        ],
+        "title": "TrustLevel",
+        "type": "string"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "description": "Least-privilege actuation service verifying Ed25519 ExecutionGrants.",
+    "title": "UAG Layer 4 ControlledExecutor Service",
+    "version": "0.5.2"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/v1/execute": {
+      "post": {
+        "operationId": "execute_grant_v1_execute_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "x-uag-service-token",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Uag-Service-Token"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-forwarded-client-cert",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Forwarded-Client-Cert"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-client-cert",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Client-Cert"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExecuteGrantRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Execute Grant V1 Execute Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Execute Grant"
+      }
+    },
+    "/v1/health": {
+      "get": {
+        "operationId": "health_v1_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Health V1 Health Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Health"
+      }
+    }
+  }
+}

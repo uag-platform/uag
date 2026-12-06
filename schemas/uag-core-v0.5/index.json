@@ -1,0 +1,51 @@
+{
+  "json_schema_draft": "https://json-schema.org/draft/2020-12/schema",
+  "schemas": {
+    "action-proposal": {
+      "$id": "https://uag.dev/schemas/v0.5/action-proposal.schema.json",
+      "file": "action-proposal.schema.json",
+      "title": "ActionProposal"
+    },
+    "audit-record": {
+      "$id": "https://uag.dev/schemas/v0.5/audit-record.schema.json",
+      "file": "audit-record.schema.json",
+      "title": "AuditRecord"
+    },
+    "compliance-attestation": {
+      "$id": "https://uag.dev/schemas/v0.5/compliance-attestation.schema.json",
+      "file": "compliance-attestation.schema.json",
+      "title": "ComplianceAttestation"
+    },
+    "execution-grant": {
+      "$id": "https://uag.dev/schemas/v0.5/execution-grant.schema.json",
+      "file": "execution-grant.schema.json",
+      "title": "ExecutionGrant"
+    },
+    "simulation-report": {
+      "$id": "https://uag.dev/schemas/v0.5/simulation-report.schema.json",
+      "file": "simulation-report.schema.json",
+      "title": "SimulationReport"
+    },
+    "telemetry-receipt": {
+      "$id": "https://uag.dev/schemas/v0.5/telemetry-receipt.schema.json",
+      "file": "telemetry-receipt.schema.json",
+      "title": "TelemetryReceipt"
+    },
+    "test-attestation": {
+      "$id": "https://uag.dev/schemas/v0.5/test-attestation.schema.json",
+      "file": "test-attestation.schema.json",
+      "title": "TestAttestation"
+    },
+    "transparency-checkpoint": {
+      "$id": "https://uag.dev/schemas/v0.5/transparency-checkpoint.schema.json",
+      "file": "transparency-checkpoint.schema.json",
+      "title": "TransparencyCheckpoint"
+    },
+    "uag-audit-bundle-v1": {
+      "$id": "https://uag.dev/schemas/v0.5/uag-audit-bundle-v1.schema.json",
+      "file": "uag-audit-bundle-v1.schema.json",
+      "title": "UagAuditBundleV1"
+    }
+  },
+  "uag_core_version": "0.5.2"
+}

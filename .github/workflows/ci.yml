@@ -1,0 +1,76 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test & Benchmarks (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.12", "3.13"]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - name: Install package with dev dependencies
+        run: python -m pip install --upgrade pip && pip install -e ".[dev]"
+
+      - name: Run test suite
+        run: pytest -v
+
+      - name: Run banking governance benchmarks
+        run: uag benchmark
+
+      - name: Run adversarial & cross-industry benchmarks
+        run: uag benchmark --adversarial
+
+  schema-drift:
+    name: Schema & OpenAPI Drift Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install package
+        run: python -m pip install --upgrade pip && pip install -e .
+
+      - name: Export and verify canonical schemas and OpenAPI specs
+        run: |
+          uag export-schemas --out-dir /tmp/schemas
+          uag export-openapi --out-dir /tmp/openapi
+          diff -ru schemas/uag-core-v0.5 /tmp/schemas
+          diff -ru schemas/openapi-v0.5 /tmp/openapi
+
+  docker:
+    name: Docker Build Smoke Test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build Docker image
+        run: docker build -t uag-ci:test .
+
+      - name: Verify container entrypoint
+        run: docker run --rm uag-ci:test --help

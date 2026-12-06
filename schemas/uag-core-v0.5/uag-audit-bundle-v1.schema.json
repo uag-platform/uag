@@ -1,0 +1,214 @@
+{
+  "$id": "https://uag.dev/schemas/v0.5/uag-audit-bundle-v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Self-contained, offline-verifiable UAG regulatory compliance bundle (uag-audit-bundle/v1).",
+  "properties": {
+    "adapter": {
+      "type": "string"
+    },
+    "chain_tip_hash": {
+      "pattern": "^[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "checkpoint_signature": {
+      "type": "string"
+    },
+    "exported_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "frameworks": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "monitor_public_key_pem": {
+      "type": "string"
+    },
+    "record_count": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "records": {
+      "items": {
+        "description": "Tamper-evident, hash-chained, signed audit ledger entry.",
+        "properties": {
+          "actor_id": {
+            "title": "Actor Id",
+            "type": "string"
+          },
+          "event_type": {
+            "title": "Event Type",
+            "type": "string"
+          },
+          "payload": {
+            "additionalProperties": true,
+            "title": "Payload",
+            "type": "object"
+          },
+          "prev_hash": {
+            "title": "Prev Hash",
+            "type": "string"
+          },
+          "record_hash": {
+            "title": "Record Hash",
+            "type": "string"
+          },
+          "sequence": {
+            "title": "Sequence",
+            "type": "integer"
+          },
+          "signature": {
+            "title": "Signature",
+            "type": "string"
+          },
+          "timestamp": {
+            "format": "date-time",
+            "title": "Timestamp",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sequence",
+          "event_type",
+          "actor_id",
+          "prev_hash",
+          "record_hash",
+          "signature"
+        ],
+        "title": "AuditRecord",
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "schema_version": {
+      "const": "uag-audit-bundle/v1",
+      "type": "string"
+    },
+    "transparency_anchor": {
+      "description": "External transparency log / TSA checkpoint anchoring an audit chain tip.",
+      "properties": {
+        "anchor_public_key_pem": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Anchor Public Key Pem"
+        },
+        "anchor_signature": {
+          "default": "",
+          "title": "Anchor Signature",
+          "type": "string"
+        },
+        "anchor_type": {
+          "title": "Anchor Type",
+          "type": "string"
+        },
+        "chain_tip_hash": {
+          "title": "Chain Tip Hash",
+          "type": "string"
+        },
+        "checkpoint_digest": {
+          "title": "Checkpoint Digest",
+          "type": "string"
+        },
+        "entry_body": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Entry Body"
+        },
+        "entry_uuid": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Entry Uuid"
+        },
+        "inclusion_proof": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Inclusion Proof"
+        },
+        "integrated_time": {
+          "title": "Integrated Time",
+          "type": "string"
+        },
+        "integrated_time_unix": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Integrated Time Unix"
+        },
+        "log_id": {
+          "title": "Log Id",
+          "type": "string"
+        },
+        "log_index": {
+          "title": "Log Index",
+          "type": "integer"
+        },
+        "record_count": {
+          "title": "Record Count",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "anchor_type",
+        "log_id",
+        "log_index",
+        "integrated_time",
+        "chain_tip_hash",
+        "record_count",
+        "checkpoint_digest"
+      ],
+      "title": "TransparencyCheckpoint",
+      "type": "object"
+    }
+  },
+  "required": [
+    "schema_version",
+    "exported_at",
+    "adapter",
+    "frameworks",
+    "monitor_public_key_pem",
+    "record_count",
+    "chain_tip_hash",
+    "checkpoint_signature",
+    "records"
+  ],
+  "title": "UagAuditBundleV1",
+  "type": "object"
+}

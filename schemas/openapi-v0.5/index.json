@@ -1,0 +1,29 @@
+{
+  "services": {
+    "control-plane": {
+      "file": "control-plane.openapi.json",
+      "openapi": "3.1.0",
+      "title": "Universal AI Governance (UAG Platform)",
+      "version": "0.5.2"
+    },
+    "executor-service": {
+      "file": "executor-service.openapi.json",
+      "openapi": "3.1.0",
+      "title": "UAG Layer 4 ControlledExecutor Service",
+      "version": "0.5.2"
+    },
+    "monitor-service": {
+      "file": "monitor-service.openapi.json",
+      "openapi": "3.1.0",
+      "title": "UAG Layer 5 ReferenceMonitor Service",
+      "version": "0.5.2"
+    },
+    "otel-collector": {
+      "file": "otel-collector.openapi.json",
+      "openapi": "3.1.0",
+      "title": "UAG Layer 1 OTLP Telemetry Collector",
+      "version": "0.5.2"
+    }
+  },
+  "uag_core_version": "0.5.2"
+}

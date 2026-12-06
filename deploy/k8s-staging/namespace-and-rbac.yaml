@@ -1,0 +1,157 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: uag-governance
+  labels:
+    uag.io/layer: layer5
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: uag-execution
+  labels:
+    uag.io/layer: layer4
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: uag-workloads
+  labels:
+    uag.io/layer: workloads
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: uag-control-plane
+  labels:
+    uag.io/layer: control-plane
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: uag-monitor-sa
+  namespace: uag-governance
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: uag-otel-sa
+  namespace: uag-governance
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: uag-executor-sa
+  namespace: uag-execution
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: uag-workload-actuator
+  namespace: uag-workloads
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments", "deployments/scale"]
+    verbs: ["get", "list", "patch"]
+  - apiGroups: [""]
+    resources: ["configmaps", "services"]
+    verbs: ["get", "list", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: uag-executor-actuate-workloads
+  namespace: uag-workloads
+subjects:
+  - kind: ServiceAccount
+    name: uag-executor-sa
+    namespace: uag-execution
+roleRef:
+  kind: Role
+  name: uag-workload-actuator
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: uag-shadow-namespace-manager
+rules:
+  - apiGroups: [""]
+    resources: ["namespaces"]
+    verbs: ["create", "get", "list", "delete"]
+  - apiGroups: ["apps"]
+    resources: ["deployments", "deployments/scale"]
+    verbs: ["get", "list", "create", "patch"]
+  - apiGroups: [""]
+    resources: ["configmaps", "services"]
+    verbs: ["get", "list", "create", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: uag-executor-shadow-namespaces
+subjects:
+  - kind: ServiceAccount
+    name: uag-executor-sa
+    namespace: uag-execution
+roleRef:
+  kind: ClusterRole
+  name: uag-shadow-namespace-manager
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: restrict-uag-executor-shadow-mutations
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ["apps"]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE", "DELETE"]
+        resources: ["deployments", "deployments/scale"]
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE", "DELETE"]
+        resources: ["configmaps", "services"]
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "DELETE"]
+        resources: ["namespaces"]
+  matchConditions:
+    - name: is-uag-executor-sa
+      expression: "request.userInfo.username == 'system:serviceaccount:uag-execution:uag-executor-sa'"
+  validations:
+    - expression: >
+        request.resource.resource != 'namespaces' ||
+        (
+          has(object.metadata.labels) &&
+          'uag.io/shadow' in object.metadata.labels &&
+          object.metadata.labels['uag.io/shadow'] == 'true' &&
+          object.metadata.name.startsWith('uag-shadow-')
+        )
+      message: "uag-executor-sa may only create or delete uag-shadow-* namespaces labeled uag.io/shadow=true."
+    - expression: >
+        request.resource.resource == 'namespaces' ||
+        (
+          namespaceObject.metadata.name != 'uag-governance' &&
+          namespaceObject.metadata.name != 'kube-system' &&
+          (
+            namespaceObject.metadata.name == 'uag-workloads' ||
+            (
+              has(namespaceObject.metadata.labels) &&
+              'uag.io/shadow' in namespaceObject.metadata.labels &&
+              namespaceObject.metadata.labels['uag.io/shadow'] == 'true'
+            )
+          )
+        )
+      message: "uag-executor-sa may only mutate workloads in uag-workloads or uag.io/shadow=true namespaces (never uag-governance or kube-system)."
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: restrict-uag-executor-shadow-mutations-binding
+spec:
+  policyName: restrict-uag-executor-shadow-mutations
+  validationActions: ["Deny"]

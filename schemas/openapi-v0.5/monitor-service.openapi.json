@@ -1,0 +1,1916 @@
+{
+  "components": {
+    "schemas": {
+      "ActionProposal": {
+        "description": "Signed proposal from a Layer 3 agent or Layer 5 fallback controller.",
+        "properties": {
+          "action_type": {
+            "$ref": "#/components/schemas/ActionType"
+          },
+          "agent_id": {
+            "title": "Agent Id",
+            "type": "string"
+          },
+          "agent_role": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AgentRole"
+              },
+              {
+                "$ref": "#/components/schemas/PrincipalType"
+              }
+            ],
+            "title": "Agent Role"
+          },
+          "corroborated_telemetry_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Corroborated Telemetry Ids",
+            "type": "array"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "evidence_trust_levels": {
+            "items": {
+              "$ref": "#/components/schemas/TrustLevel"
+            },
+            "title": "Evidence Trust Levels",
+            "type": "array"
+          },
+          "incident_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incident Id"
+          },
+          "parameters": {
+            "additionalProperties": true,
+            "title": "Parameters",
+            "type": "object"
+          },
+          "proposal_id": {
+            "title": "Proposal Id",
+            "type": "string"
+          },
+          "rationale": {
+            "default": "",
+            "title": "Rationale",
+            "type": "string"
+          },
+          "risk_level": {
+            "$ref": "#/components/schemas/RiskLevel",
+            "default": "medium"
+          },
+          "signature": {
+            "default": "",
+            "title": "Signature",
+            "type": "string"
+          },
+          "source_trust_levels": {
+            "items": {
+              "$ref": "#/components/schemas/TrustLevel"
+            },
+            "title": "Source Trust Levels",
+            "type": "array"
+          },
+          "tainted": {
+            "default": false,
+            "title": "Tainted",
+            "type": "boolean"
+          },
+          "target_id": {
+            "title": "Target Id",
+            "type": "string"
+          },
+          "telemetry_receipts": {
+            "items": {
+              "$ref": "#/components/schemas/TelemetryReceipt"
+            },
+            "title": "Telemetry Receipts",
+            "type": "array"
+          }
+        },
+        "required": [
+          "agent_id",
+          "agent_role",
+          "action_type",
+          "target_id"
+        ],
+        "title": "ActionProposal",
+        "type": "object"
+      },
+      "ActionType": {
+        "enum": [
+          "observe",
+          "restart_service",
+          "failover_database",
+          "scale_service",
+          "isolate_service",
+          "block_principal",
+          "apply_config",
+          "deploy_patch",
+          "rollback_deployment",
+          "restore_backup",
+          "rotate_credentials",
+          "modify_governance_policy",
+          "direct_ledger_write"
+        ],
+        "title": "ActionType",
+        "type": "string"
+      },
+      "AgentRole": {
+        "enum": [
+          "infrastructure",
+          "engineering",
+          "security",
+          "reliability",
+          "compliance",
+          "testing",
+          "recovery",
+          "architecture"
+        ],
+        "title": "AgentRole",
+        "type": "string"
+      },
+      "ApprovalSignature": {
+        "properties": {
+          "operator_id": {
+            "title": "Operator Id",
+            "type": "string"
+          },
+          "signature": {
+            "title": "Signature",
+            "type": "string"
+          }
+        },
+        "required": [
+          "operator_id",
+          "signature"
+        ],
+        "title": "ApprovalSignature",
+        "type": "object"
+      },
+      "AuditOutcomeRequest": {
+        "properties": {
+          "actor_id": {
+            "title": "Actor Id",
+            "type": "string"
+          },
+          "details": {
+            "additionalProperties": true,
+            "title": "Details",
+            "type": "object"
+          }
+        },
+        "required": [
+          "actor_id"
+        ],
+        "title": "AuditOutcomeRequest",
+        "type": "object"
+      },
+      "AutonomyRequest": {
+        "properties": {
+          "additional_approvals": {
+            "items": {
+              "$ref": "#/components/schemas/ApprovalSignature"
+            },
+            "title": "Additional Approvals",
+            "type": "array"
+          },
+          "level": {
+            "title": "Level",
+            "type": "integer"
+          },
+          "nonce": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nonce"
+          },
+          "operator_id": {
+            "title": "Operator Id",
+            "type": "string"
+          },
+          "signature": {
+            "title": "Signature",
+            "type": "string"
+          }
+        },
+        "required": [
+          "level",
+          "operator_id",
+          "signature"
+        ],
+        "title": "AutonomyRequest",
+        "type": "object"
+      },
+      "ChallengeRequest": {
+        "properties": {
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "operator_id": {
+            "title": "Operator Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "operator_id",
+          "action"
+        ],
+        "title": "ChallengeRequest",
+        "type": "object"
+      },
+      "ComplianceAttestation": {
+        "description": "Regulatory and policy compliance attestation produced by ComplianceAgent.",
+        "properties": {
+          "attestation_id": {
+            "title": "Attestation Id",
+            "type": "string"
+          },
+          "compliance_agent_id": {
+            "title": "Compliance Agent Id",
+            "type": "string"
+          },
+          "compliant": {
+            "title": "Compliant",
+            "type": "boolean"
+          },
+          "frameworks": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Frameworks",
+            "type": "array"
+          },
+          "notes": {
+            "default": "",
+            "title": "Notes",
+            "type": "string"
+          },
+          "proposal_id": {
+            "title": "Proposal Id",
+            "type": "string"
+          },
+          "signature": {
+            "default": "",
+            "title": "Signature",
+            "type": "string"
+          }
+        },
+        "required": [
+          "proposal_id",
+          "compliance_agent_id",
+          "compliant"
+        ],
+        "title": "ComplianceAttestation",
+        "type": "object"
+      },
+      "EscalationDecisionRequest": {
+        "properties": {
+          "additional_approvals": {
+            "items": {
+              "$ref": "#/components/schemas/ApprovalSignature"
+            },
+            "title": "Additional Approvals",
+            "type": "array"
+          },
+          "approve": {
+            "title": "Approve",
+            "type": "boolean"
+          },
+          "nonce": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nonce"
+          },
+          "operator_id": {
+            "title": "Operator Id",
+            "type": "string"
+          },
+          "signature": {
+            "title": "Signature",
+            "type": "string"
+          }
+        },
+        "required": [
+          "approve",
+          "operator_id",
+          "signature"
+        ],
+        "title": "EscalationDecisionRequest",
+        "type": "object"
+      },
+      "EvaluateProposalRequest": {
+        "properties": {
+          "context": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PolicyContextPayload"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "proposal": {
+            "$ref": "#/components/schemas/ActionProposal"
+          }
+        },
+        "required": [
+          "proposal"
+        ],
+        "title": "EvaluateProposalRequest",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "PolicyContextPayload": {
+        "properties": {
+          "autonomy_level": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Autonomy Level"
+          },
+          "compliance_attestation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ComplianceAttestation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "conflict_escalation_required": {
+            "default": false,
+            "title": "Conflict Escalation Required",
+            "type": "boolean"
+          },
+          "corroborated_security_threat": {
+            "default": false,
+            "title": "Corroborated Security Threat",
+            "type": "boolean"
+          },
+          "metadata": {
+            "additionalProperties": true,
+            "title": "Metadata",
+            "type": "object"
+          },
+          "safe_mode": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Safe Mode"
+          },
+          "simulation_report": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SimulationReport"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "test_attestation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TestAttestation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "PolicyContextPayload",
+        "type": "object"
+      },
+      "PrincipalType": {
+        "enum": [
+          "agent",
+          "reference_monitor",
+          "human_operator",
+          "fallback_controller",
+          "telemetry_collector",
+          "digital_twin"
+        ],
+        "title": "PrincipalType",
+        "type": "string"
+      },
+      "RiskLevel": {
+        "enum": [
+          "low",
+          "medium",
+          "high",
+          "critical"
+        ],
+        "title": "RiskLevel",
+        "type": "string"
+      },
+      "SafeModeRequest": {
+        "properties": {
+          "additional_approvals": {
+            "items": {
+              "$ref": "#/components/schemas/ApprovalSignature"
+            },
+            "title": "Additional Approvals",
+            "type": "array"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "nonce": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nonce"
+          },
+          "operator_id": {
+            "title": "Operator Id",
+            "type": "string"
+          },
+          "reason": {
+            "default": "Manual operator toggle",
+            "title": "Reason",
+            "type": "string"
+          },
+          "signature": {
+            "title": "Signature",
+            "type": "string"
+          }
+        },
+        "required": [
+          "enabled",
+          "operator_id",
+          "signature"
+        ],
+        "title": "SafeModeRequest",
+        "type": "object"
+      },
+      "SimulationReport": {
+        "description": "Pre-change digital twin simulation outcome.",
+        "properties": {
+          "invariants_preserved": {
+            "default": true,
+            "title": "Invariants Preserved",
+            "type": "boolean"
+          },
+          "issued_at": {
+            "format": "date-time",
+            "title": "Issued At",
+            "type": "string"
+          },
+          "predicted_impact": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Predicted Impact",
+            "type": "array"
+          },
+          "predicted_latency_ms": {
+            "default": 0.0,
+            "title": "Predicted Latency Ms",
+            "type": "number"
+          },
+          "proposal_id": {
+            "title": "Proposal Id",
+            "type": "string"
+          },
+          "safe_to_proceed": {
+            "title": "Safe To Proceed",
+            "type": "boolean"
+          },
+          "signature": {
+            "default": "",
+            "title": "Signature",
+            "type": "string"
+          },
+          "simulation_id": {
+            "title": "Simulation Id",
+            "type": "string"
+          },
+          "twin_id": {
+            "default": "layer2-digital-twin",
+            "title": "Twin Id",
+            "type": "string"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "proposal_id",
+          "safe_to_proceed"
+        ],
+        "title": "SimulationReport",
+        "type": "object"
+      },
+      "TelemetryReceipt": {
+        "description": "Cryptographically signed attestation from a registered Layer 1 TelemetryCollector.",
+        "properties": {
+          "affected_components": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Affected Components",
+            "type": "array"
+          },
+          "collector_id": {
+            "title": "Collector Id",
+            "type": "string"
+          },
+          "component_id": {
+            "title": "Component Id",
+            "type": "string"
+          },
+          "event_id": {
+            "title": "Event Id",
+            "type": "string"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "issued_at": {
+            "format": "date-time",
+            "title": "Issued At",
+            "type": "string"
+          },
+          "metric_name": {
+            "title": "Metric Name",
+            "type": "string"
+          },
+          "receipt_id": {
+            "title": "Receipt Id",
+            "type": "string"
+          },
+          "security_threat": {
+            "default": false,
+            "title": "Security Threat",
+            "type": "boolean"
+          },
+          "signature": {
+            "default": "",
+            "title": "Signature",
+            "type": "string"
+          },
+          "trust_level": {
+            "$ref": "#/components/schemas/TrustLevel",
+            "default": "trusted_telemetry"
+          },
+          "value_hash": {
+            "title": "Value Hash",
+            "type": "string"
+          }
+        },
+        "required": [
+          "event_id",
+          "collector_id",
+          "component_id",
+          "metric_name",
+          "value_hash"
+        ],
+        "title": "TelemetryReceipt",
+        "type": "object"
+      },
+      "TestAttestation": {
+        "description": "Independent validation attestation produced by TestingAgent.",
+        "properties": {
+          "attestation_id": {
+            "title": "Attestation Id",
+            "type": "string"
+          },
+          "passed": {
+            "title": "Passed",
+            "type": "boolean"
+          },
+          "proposal_id": {
+            "title": "Proposal Id",
+            "type": "string"
+          },
+          "signature": {
+            "default": "",
+            "title": "Signature",
+            "type": "string"
+          },
+          "summary": {
+            "default": "",
+            "title": "Summary",
+            "type": "string"
+          },
+          "testing_agent_id": {
+            "title": "Testing Agent Id",
+            "type": "string"
+          },
+          "testing_agent_role": {
+            "$ref": "#/components/schemas/AgentRole",
+            "default": "testing"
+          },
+          "tests_executed": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tests Executed",
+            "type": "array"
+          }
+        },
+        "required": [
+          "proposal_id",
+          "testing_agent_id",
+          "passed"
+        ],
+        "title": "TestAttestation",
+        "type": "object"
+      },
+      "TrustLevel": {
+        "enum": [
+          "trusted_telemetry",
+          "internal_config",
+          "untrusted_external",
+          "user_data"
+        ],
+        "title": "TrustLevel",
+        "type": "string"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "description": "Out-of-band cryptographic policy enforcement and ExecutionGrant issuer.",
+    "title": "UAG Layer 5 ReferenceMonitor Service",
+    "version": "0.5.2"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/v1/audit": {
+      "get": {
+        "operationId": "list_audit_v1_audit_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-uag-service-token",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Uag-Service-Token"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-forwarded-client-cert",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Forwarded-Client-Cert"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-client-cert",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Client-Cert"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "title": "Response List Audit V1 Audit Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Audit"
+      }
+    },
+    "/v1/audit/bundle": {
+      "get": {
+        "operationId": "audit_bundle_v1_audit_bundle_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "x-uag-service-token",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Uag-Service-Token"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-forwarded-client-cert",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Forwarded-Client-Cert"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-client-cert",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Client-Cert"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Audit Bundle V1 Audit Bundle Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Audit Bundle"
+      }
+    },
+    "/v1/audit/outcome": {
+      "post": {
+        "operationId": "record_outcome_v1_audit_outcome_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "x-uag-service-token",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Uag-Service-Token"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-forwarded-client-cert",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Forwarded-Client-Cert"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-client-cert",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Client-Cert"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuditOutcomeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Record Outcome V1 Audit Outcome Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Record Outcome"
+      }
+    },
+    "/v1/audit/verify": {
+      "get": {
+        "operationId": "verify_audit_v1_audit_verify_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "x-uag-service-token",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Uag-Service-Token"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-forwarded-client-cert",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Forwarded-Client-Cert"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-client-cert",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Client-Cert"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Verify Audit V1 Audit Verify Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Verify Audit"
+      }
+    },
+    "/v1/auth/challenge": {
+      "post": {
+        "operationId": "issue_challenge_v1_auth_challenge_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "x-uag-service-token",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Uag-Service-Token"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-forwarded-client-cert",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Forwarded-Client-Cert"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-client-cert",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Client-Cert"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChallengeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Issue Challenge V1 Auth Challenge Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Issue Challenge"
+      }
+    },
+    "/v1/autonomy": {
+      "post": {
+        "operationId": "set_autonomy_v1_autonomy_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "x-uag-service-token",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Uag-Service-Token"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-forwarded-client-cert",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Forwarded-Client-Cert"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-client-cert",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Client-Cert"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AutonomyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Set Autonomy V1 Autonomy Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Autonomy"
+      }
+    },
+    "/v1/escalations": {
+      "get": {
+        "operationId": "list_escalations_v1_escalations_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-uag-service-token",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Uag-Service-Token"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-forwarded-client-cert",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Forwarded-Client-Cert"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-client-cert",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Client-Cert"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "title": "Response List Escalations V1 Escalations Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Escalations"
+      }
+    },
+    "/v1/escalations/{escalation_id}/decide": {
+      "post": {
+        "operationId": "decide_escalation_v1_escalations__escalation_id__decide_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "escalation_id",
+            "required": true,
+            "schema": {
+              "title": "Escalation Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-uag-service-token",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Uag-Service-Token"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-forwarded-client-cert",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Forwarded-Client-Cert"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-client-cert",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Client-Cert"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EscalationDecisionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Decide Escalation V1 Escalations  Escalation Id  Decide Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Decide Escalation"
+      }
+    },
+    "/v1/evaluate": {
+      "post": {
+        "operationId": "evaluate_v1_evaluate_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "x-uag-service-token",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Uag-Service-Token"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-forwarded-client-cert",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Forwarded-Client-Cert"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-client-cert",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Client-Cert"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EvaluateProposalRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Evaluate V1 Evaluate Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Evaluate"
+      }
+    },
+    "/v1/health": {
+      "get": {
+        "operationId": "health_v1_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Health V1 Health Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Health"
+      }
+    },
+    "/v1/operators": {
+      "get": {
+        "operationId": "list_operators_v1_operators_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "x-uag-service-token",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Uag-Service-Token"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-forwarded-client-cert",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Forwarded-Client-Cert"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-client-cert",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Client-Cert"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "title": "Response List Operators V1 Operators Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Operators"
+      }
+    },
+    "/v1/public-key": {
+      "get": {
+        "operationId": "get_public_key_v1_public_key_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "x-uag-service-token",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Uag-Service-Token"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-forwarded-client-cert",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Forwarded-Client-Cert"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-client-cert",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Client-Cert"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Get Public Key V1 Public Key Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Public Key"
+      }
+    },
+    "/v1/safe-mode": {
+      "post": {
+        "operationId": "set_safe_mode_v1_safe_mode_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "x-uag-service-token",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Uag-Service-Token"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-forwarded-client-cert",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Forwarded-Client-Cert"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-client-cert",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Client-Cert"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SafeModeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Set Safe Mode V1 Safe Mode Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Safe Mode"
+      }
+    },
+    "/v1/status": {
+      "get": {
+        "operationId": "status_v1_status_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "x-uag-service-token",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Uag-Service-Token"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-forwarded-client-cert",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Forwarded-Client-Cert"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-client-cert",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Client-Cert"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Status V1 Status Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Status"
+      }
+    }
+  }
+}

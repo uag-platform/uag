@@ -1,0 +1,67 @@
+{
+  "$defs": {
+    "AgentRole": {
+      "enum": [
+        "infrastructure",
+        "engineering",
+        "security",
+        "reliability",
+        "compliance",
+        "testing",
+        "recovery",
+        "architecture"
+      ],
+      "title": "AgentRole",
+      "type": "string"
+    }
+  },
+  "$id": "https://uag.dev/schemas/v0.5/test-attestation.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Independent validation attestation produced by TestingAgent.",
+  "properties": {
+    "attestation_id": {
+      "title": "Attestation Id",
+      "type": "string"
+    },
+    "passed": {
+      "title": "Passed",
+      "type": "boolean"
+    },
+    "proposal_id": {
+      "title": "Proposal Id",
+      "type": "string"
+    },
+    "signature": {
+      "default": "",
+      "title": "Signature",
+      "type": "string"
+    },
+    "summary": {
+      "default": "",
+      "title": "Summary",
+      "type": "string"
+    },
+    "testing_agent_id": {
+      "title": "Testing Agent Id",
+      "type": "string"
+    },
+    "testing_agent_role": {
+      "$ref": "#/$defs/AgentRole",
+      "default": "testing"
+    },
+    "tests_executed": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Tests Executed",
+      "type": "array"
+    }
+  },
+  "required": [
+    "proposal_id",
+    "testing_agent_id",
+    "passed"
+  ],
+  "title": "TestAttestation",
+  "type": "object"
+}
