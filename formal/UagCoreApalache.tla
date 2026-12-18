@@ -8,10 +8,11 @@
 EXTENDS Naturals, FiniteSets
 
 (*
- * @typeAlias: receipt = { status: Str, target: Str };
- * @typeAlias: esc = { proposalId: Str, action: Str, target: Str, tainted: Bool, verifiedRcpt: Bool, receiptId: Str, testOk: Bool, simOk: Bool };
- * @typeAlias: grant = { proposalId: Str, action: Str, target: Str, tainted: Bool, verifiedRcpt: Bool, receiptId: Str, testOk: Bool, simOk: Bool, nonce: Str, signedByMonitor: Bool, origin: Str, issuedInSafeMode: Bool };
- *)
+  @typeAlias: receipt = { status: Str, target: Str };
+  @typeAlias: esc = { proposalId: Str, action: Str, target: Str, tainted: Bool, verifiedRcpt: Bool, receiptId: Str, testOk: Bool, simOk: Bool };
+  @typeAlias: grant = { proposalId: Str, action: Str, target: Str, tainted: Bool, verifiedRcpt: Bool, receiptId: Str, testOk: Bool, simOk: Bool, nonce: Str, signedByMonitor: Bool, origin: Str, issuedInSafeMode: Bool };
+*)
+UagCoreApalache_typedefs == TRUE
 
 CONSTANTS
     \* @type: Set(Str);

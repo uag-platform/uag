@@ -109,18 +109,18 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.opam
-          key: opam-proverif-${{ runner.os }}-v1
+          key: opam-proverif-${{ runner.os }}-v2
 
       - name: Install ProVerif via opam
         run: |
           sudo apt-get update
-          sudo apt-get install -y opam m4 pkg-config libgmp-dev
+          sudo apt-get install -y opam m4 pkg-config libgmp-dev libgtk2.0-dev
           if [ ! -d "$HOME/.opam/default" ]; then
-            opam init -y --disable-sandboxing
+            opam init -y --disable-sandboxing --compiler=ocaml-system
           fi
           eval "$(opam env)"
           if ! command -v proverif >/dev/null 2>&1; then
-            opam install -y proverif
+            opam install -y --confirm-level=unsafe-yes proverif
           fi
 
       - name: Verify ProVerif Dolev-Yao model
