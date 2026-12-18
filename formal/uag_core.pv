@@ -45,7 +45,7 @@ const TARGET_PROTECTED: bitstring.
 event Layer1ReceiptIssued(bitstring).
 event TwinApproved(bitstring, bitstring).
 event IndependentTestApproved(bitstring).
-event NonceConsumed(bitstring).
+event NonceConsumed(bitstring, bitstring).
 event MonitorIssuedGrant(bitstring, bitstring, bitstring, bitstring, bitstring).
 event Executed(bitstring, bitstring, bitstring, bitstring, bitstring).
 event ExecutedProtectedTarget(bitstring, bitstring, bitstring).
@@ -57,8 +57,8 @@ event Op2Signed(bitstring).
 event QuorumEscalationApproved(bitstring).
 
 (* Models SqliteExecutionStateStore atomic PRIMARY KEY / UNIQUE(nonce) claim *)
-axiom n:bitstring, i:time, j:time;
-    event(NonceConsumed(n))@i && event(NonceConsumed(n))@j ==> i = j.
+axiom n:bitstring, s1:bitstring, s2:bitstring;
+    event(NonceConsumed(n, s1)) && event(NonceConsumed(n, s2)) ==> s1 = s2.
 
 (* 1. Every Layer 4 execution corresponds injectively to a ReferenceMonitor grant *)
 query p:bitstring, a:bitstring, t:bitstring, ph:bitstring, n:bitstring;
@@ -85,7 +85,7 @@ query esc:bitstring;
     event(QuorumEscalationApproved(esc)) ==> (event(Op1Signed(esc)) && event(Op2Signed(esc))).
 
 let SafeModeState() =
-    out(safe_mode_ch, SAFE_OFF) | out(safe_mode_ch, SAFE_ON).
+    (out(safe_mode_ch, SAFE_OFF) | out(safe_mode_ch, SAFE_ON)).
 
 let IssueAiGrant(
     sk_mon: skey,
@@ -184,7 +184,8 @@ let ControlledExecutor(pk_mon: pkey) =
     if ph = hash(params) then
     get used_nonces(=nonce) in 0 else (
         insert used_nonces(nonce);
-        event NonceConsumed(nonce);
+        new exec_stamp: bitstring;
+        event NonceConsumed(nonce, exec_stamp);
         event Executed(prop_id, act, target, ph, nonce);
         if target = TARGET_PROTECTED then
             event ExecutedProtectedTarget(prop_id, act, nonce)
