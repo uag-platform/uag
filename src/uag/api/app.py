@@ -92,7 +92,7 @@ def create_app(
     """Build FastAPI application bound to an embedded UagRuntime or out-of-band remote services."""
     app = FastAPI(
         title="Universal AI Governance (UAG Platform)",
-        version="0.5.2",
+        version="0.5.3",
         description="5-Layer Autonomous Infrastructure Governance Control Plane",
     )
     remote_mode = monitor_client is not None

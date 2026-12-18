@@ -94,7 +94,7 @@ def create_executor_app(
 
     app = FastAPI(
         title="UAG Layer 4 ControlledExecutor Service",
-        version="0.5.2",
+        version="0.5.3",
         description="Least-privilege actuation service verifying Ed25519 ExecutionGrants.",
     )
     app.state.executor = executor

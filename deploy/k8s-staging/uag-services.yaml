@@ -24,7 +24,7 @@ spec:
         fsGroup: 10001
       containers:
         - name: monitor
-          image: ghcr.io/uag-platform/uag:0.5.2
+          image: ghcr.io/uag-platform/uag:0.5.3
           args:
             - serve-monitor
             - --host
@@ -52,6 +52,15 @@ spec:
             - --ssl-ca-certs
             - /etc/uag/tls/ca.crt
             - --require-mtls
+            - --spiffe-trust-domain
+            - uag.staging.internal
+            - --spiffe-ca-cert
+            - /etc/uag/tls/ca.crt
+            - --spiffe-allowed-ids
+            - spiffe://uag.staging.internal/ns/uag-governance/sa/uag-control-plane-sa,spiffe://uag.staging.internal/ns/uag-execution/sa/uag-executor-sa
+            - --spiffe-audit-allowed-ids
+            - spiffe://uag.staging.internal/ns/uag-execution/sa/uag-executor-sa
+            - --spiffe-require-direct-tls
           env:
             - name: UAG_MONITOR_SERVICE_TOKEN
               valueFrom:
@@ -130,7 +139,7 @@ spec:
         fsGroup: 10001
       containers:
         - name: executor
-          image: ghcr.io/uag-platform/uag:0.5.2
+          image: ghcr.io/uag-platform/uag:0.5.3
           args:
             - serve-executor
             - --host
@@ -167,6 +176,13 @@ spec:
             - --ssl-ca-certs
             - /etc/uag/tls/ca.crt
             - --require-mtls
+            - --spiffe-trust-domain
+            - uag.staging.internal
+            - --spiffe-ca-cert
+            - /etc/uag/tls/ca.crt
+            - --spiffe-allowed-ids
+            - spiffe://uag.staging.internal/ns/uag-governance/sa/uag-control-plane-sa
+            - --spiffe-require-direct-tls
           env:
             - name: UAG_EXECUTOR_SERVICE_TOKEN
               valueFrom:
@@ -247,7 +263,7 @@ spec:
         fsGroup: 10001
       containers:
         - name: otel
-          image: ghcr.io/uag-platform/uag:0.5.2
+          image: ghcr.io/uag-platform/uag:0.5.3
           args:
             - serve-otel
             - --host

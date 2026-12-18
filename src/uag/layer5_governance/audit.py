@@ -266,10 +266,16 @@ def verify_rekor_checkpoint_note(
 
     try:
         pub = serialization.load_pem_public_key(public_key_pem.encode("utf-8"))
+        spki_der = pub.public_bytes(
+            serialization.Encoding.DER,
+            serialization.PublicFormat.SubjectPublicKeyInfo,
+        )
+        expected_key_hint = hashlib.sha256(spki_der).digest()[:4]
     except Exception as exc:
         return (False, f"Invalid Rekor checkpoint public key PEM: {exc}")
 
     signed_bytes = (note_body + "\n").encode("utf-8")
+    hint_mismatch = False
     for sig_line in sig_lines:
         remainder = sig_line[2:].strip()
         parts = remainder.rsplit(None, 1)
@@ -282,6 +288,10 @@ def verify_rekor_checkpoint_note(
             continue
         if len(blob) <= 4:
             continue
+        key_hint = blob[:4]
+        if key_hint != expected_key_hint:
+            hint_mismatch = True
+            continue
         sig_bytes = blob[4:]
         try:
             _verify_sigstore_signature(pub, sig_bytes, signed_bytes)
@@ -289,6 +299,8 @@ def verify_rekor_checkpoint_note(
         except Exception:
             continue
 
+    if hint_mismatch:
+        return (False, "Invalid Rekor checkpoint note: 4-byte SPKI key hint mismatch.")
     return (False, "Invalid Rekor checkpoint note cryptographic signature.")
 
 
@@ -1035,18 +1047,23 @@ class AuditLedger:
                                     if not ckpt_ok:
                                         errors.append(ckpt_msg)
                                 else:
-                                    ckpt_lines = ckpt_note.strip().splitlines()
-                                    if len(ckpt_lines) >= 3:
-                                        try:
-                                            ckpt_root = base64.b64decode(ckpt_lines[2].strip())
-                                            if ckpt_root.hex() != root_hash.lower():
+                                    if require_checkpoint_signature:
+                                        errors.append(
+                                            "Cannot verify Rekor checkpoint note C2SP signature without a trusted Rekor public key."
+                                        )
+                                    else:
+                                        ckpt_lines = ckpt_note.strip().splitlines()
+                                        if len(ckpt_lines) >= 3:
+                                            try:
+                                                ckpt_root = base64.b64decode(ckpt_lines[2].strip())
+                                                if ckpt_root.hex() != root_hash.lower():
+                                                    errors.append(
+                                                        "Rekor inclusion_proof signed checkpoint root mismatch."
+                                                    )
+                                            except Exception as exc:
                                                 errors.append(
-                                                    "Rekor inclusion_proof signed checkpoint root mismatch."
+                                                    f"Invalid Rekor inclusion_proof checkpoint note: {exc}"
                                                 )
-                                        except Exception as exc:
-                                            errors.append(
-                                                f"Invalid Rekor inclusion_proof checkpoint note: {exc}"
-                                            )
                             elif require_transparency_anchor and require_checkpoint_signature:
                                 errors.append(
                                     "Rekor inclusion_proof missing signed checkpoint note."

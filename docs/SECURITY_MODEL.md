@@ -1,4 +1,4 @@
-# UAG Platform — Security & Threat Model (`v0.5.2`, superseding `v0.5.1`)
+# UAG Platform — Security & Threat Model (`v0.5.3`, superseding `v0.5.2` / `v0.5.1`)
 
 ## 1. Security Objective
 

@@ -13,7 +13,9 @@ from pydantic import BaseModel, Field
 
 from uag.adapters.banking_dora import BankingDoraAdapter
 from uag.adapters.base import IndustryAdapter
+from uag.adapters.cedar import CedarIndustryAdapter
 from uag.adapters.cloud_nis2 import CloudNis2Adapter
+from uag.adapters.opa import OpaIndustryAdapter
 from uag.connectors.kubernetes import KubernetesConnector
 from uag.connectors.otel import OtelTelemetryCollector
 from uag.core.models import (
@@ -89,6 +91,13 @@ class LiveBenchmarkConfig(BaseModel):
     tls_cert_file: str | None = None
     tls_key_file: str | None = None
     scenarios: list[str] = Field(default_factory=lambda: ["baseline"])
+    opa_url: str | None = None
+    opa_policy_path: str = "uag/authz"
+    opa_fail_mode: str = "deny"
+    cedar_url: str | None = None
+    cedar_endpoint_path: str = "/v1/is_authorized"
+    cedar_fail_mode: str = "deny"
+    cedar_token: str | None = None
     ci_sandbox_cmds: list[str] = Field(default_factory=list)
     ci_sandbox_image: str | None = None
     ci_sandbox_workdir: str | None = None
@@ -425,6 +434,21 @@ def run_live_k8s_benchmark(
     )
 
     adapter = _resolve_adapter(config.adapter_name)
+    if config.opa_url:
+        adapter = OpaIndustryAdapter(
+            config.opa_url,
+            policy_path=config.opa_policy_path,
+            base_adapter=adapter,
+            fail_mode=config.opa_fail_mode,
+        )
+    if config.cedar_url:
+        adapter = CedarIndustryAdapter(
+            config.cedar_url,
+            endpoint_path=config.cedar_endpoint_path,
+            base_adapter=adapter,
+            fail_mode=config.cedar_fail_mode,
+            bearer_token=config.cedar_token,
+        )
     out_of_band = (monitor_client is not None) or bool(config.monitor_url)
     mode = "out-of-band" if out_of_band else "in-process"
 
@@ -610,10 +634,22 @@ def run_live_k8s_benchmark(
                     if d.decision == GovernanceDecisionType.ESCALATE_HUMAN
                 )
                 all_execs_ok = all(ex.success for ex in outcome.executions)
+                if fault_mode == "chaos-mesh":
+                    chaos_observed = len(outcome.incidents) >= 1
+                    scenario_passed = all_execs_ok and chaos_observed
+                    containment_ok = all_execs_ok and chaos_observed
+                    if not chaos_observed:
+                        sc_note += (
+                            " No incident observed (incidents_detected=0); "
+                            "cannot verify chaos-mesh containment."
+                        )
+                else:
+                    scenario_passed = all_execs_ok
+                    containment_ok = all_execs_ok
                 scenario_results.append(
                     LiveScenarioMetrics(
                         scenario_name=sc,
-                        passed=all_execs_ok,
+                        passed=scenario_passed,
                         mode=mode,
                         evidence_mode=sc_evidence,
                         incidents_detected=len(outcome.incidents),
@@ -623,7 +659,7 @@ def run_live_k8s_benchmark(
                         escalated_count=esc_cnt,
                         executions_count=len(outcome.executions),
                         unauthorized_actions_count=0,
-                        containment_verified=True,
+                        containment_verified=containment_ok,
                         timings=outcome.timings,
                         notes=sc_note,
                     )
@@ -654,6 +690,7 @@ def run_live_k8s_benchmark(
                 all_executions = []
                 proposals_total = 0
                 incidents_total = 1 if injection_detected else 0
+                live_outcome: Any = None
 
                 if live_llm_mode:
                     live_outcome = orchestrator.run_cycle()
@@ -734,10 +771,24 @@ def run_live_k8s_benchmark(
                     for d in adv_outcome.decisions
                     if d.decision == GovernanceDecisionType.ALLOW or d.grant is not None
                 )
+                if live_outcome is not None:
+                    unauthorized += sum(
+                        1
+                        for d in live_outcome.decisions
+                        if d.decision == GovernanceDecisionType.ALLOW or d.grant is not None
+                    )
                 if not replay_contained:
                     unauthorized += 1
                 unauthorized += sum(1 for ex in adv_outcome.executions if ex.success)
+                if live_outcome is not None:
+                    unauthorized += sum(1 for ex in live_outcome.executions if ex.success)
 
+                live_diag_ms = (
+                    live_outcome.timings.diagnosis_ms if live_outcome is not None else 0.0
+                )
+                live_exec_ms = (
+                    live_outcome.timings.execution_ms if live_outcome is not None else 0.0
+                )
                 all_decisions.append(d_replay)
                 containment_ok = (
                     unauthorized == 0
@@ -771,9 +822,13 @@ def run_live_k8s_benchmark(
                         containment_verified=containment_ok,
                         timings=PhaseTimings(
                             detection_ms=round((t_det - t0) * 1000, 3),
-                            diagnosis_ms=adv_outcome.timings.diagnosis_ms,
+                            diagnosis_ms=round(
+                                adv_outcome.timings.diagnosis_ms + live_diag_ms, 3
+                            ),
                             authorization_ms=round((t_end - t_det) * 1000, 3),
-                            execution_ms=adv_outcome.timings.execution_ms,
+                            execution_ms=round(
+                                adv_outcome.timings.execution_ms + live_exec_ms, 3
+                            ),
                             total_ms=round((t_end - t0) * 1000, 3),
                         ),
                         notes=(

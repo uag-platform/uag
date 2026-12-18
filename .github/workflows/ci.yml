@@ -74,3 +74,97 @@ jobs:
 
       - name: Verify container entrypoint
         run: docker run --rm uag-ci:test --help
+
+  formal-tlc:
+    name: Formal Verification (TLC)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Download TLA+ tools (tla2tools.jar)
+        run: |
+          mkdir -p .tla
+          curl -fsSL -o .tla/tla2tools.jar https://github.com/tlaplus/tlaplus/releases/latest/download/tla2tools.jar
+
+      - name: Run TLC model checker
+        working-directory: formal
+        run: |
+          java -XX:+UseParallelGC -cp ../.tla/tla2tools.jar tlc2.TLC -cleanup -workers auto -config UagCore.cfg UagCore.tla
+
+  formal-proverif:
+    name: Formal Verification (ProVerif)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Cache opam root
+        uses: actions/cache@v4
+        with:
+          path: ~/.opam
+          key: opam-proverif-${{ runner.os }}-v1
+
+      - name: Install ProVerif via opam
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y opam m4 pkg-config libgmp-dev
+          if [ ! -d "$HOME/.opam/default" ]; then
+            opam init -y --disable-sandboxing
+          fi
+          eval "$(opam env)"
+          if ! command -v proverif >/dev/null 2>&1; then
+            opam install -y proverif
+          fi
+
+      - name: Verify ProVerif Dolev-Yao model
+        run: |
+          eval "$(opam env)"
+          proverif formal/uag_core.pv | tee proverif.out
+          python3 - <<'PY'
+          import sys
+          from pathlib import Path
+
+          text = Path("proverif.out").read_text(encoding="utf-8")
+          results = [line.strip() for line in text.splitlines() if line.strip().startswith("RESULT ")]
+          if len(results) < 6:
+              print(f"Expected >= 6 RESULT lines, got {len(results)}", file=sys.stderr)
+              sys.exit(1)
+          bad = [r for r in results if not r.endswith("is true.") or "is false" in r or "cannot be proved" in r]
+          if bad:
+              print("Failed ProVerif results:", bad, file=sys.stderr)
+              sys.exit(1)
+          print(f"All {len(results)} ProVerif queries proved true.")
+          PY
+
+  formal-apalache:
+    name: Formal Verification (Apalache)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Download Apalache
+        run: |
+          curl -fsSL -o apalache.tgz https://github.com/apalache-mc/apalache/releases/latest/download/apalache.tgz
+          mkdir -p .apalache
+          tar -xzf apalache.tgz -C .apalache --strip-components=1
+          echo "$PWD/.apalache/bin" >> "$GITHUB_PATH"
+
+      - name: Typecheck and verify Apalache TLA+ spec
+        run: |
+          apalache-mc typecheck formal/UagCoreApalache.tla
+          apalache-mc check --cinit=CInit --init=Init --next=Next --inv=AllSafetyInvariants --length=6 formal/UagCoreApalache.tla
+          apalache-mc check --cinit=CInit --init=Init --next=Next --inv=SafeModeNoAutoGrantAction --length=6 formal/UagCoreApalache.tla

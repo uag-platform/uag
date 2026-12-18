@@ -128,7 +128,7 @@ def test_k8s_staging_manifests_and_dockerfile_hardening():
     svc_yaml = (ROOT_DIR / "deploy" / "k8s-staging" / "uag-services.yaml").read_text(
         encoding="utf-8"
     )
-    assert "ghcr.io/uag-platform/uag:0.5.2" in svc_yaml
+    assert "ghcr.io/uag-platform/uag:0.5.3" in svc_yaml
     assert "kind: StatefulSet" in svc_yaml
     assert "volumeClaimTemplates:" in svc_yaml
     assert "runAsNonRoot: true" in svc_yaml
@@ -369,12 +369,14 @@ def test_spiffe_service_auth_and_ci_sandbox_cli_wiring(tmp_path: Path):
             "spiffe://prod.uag.internal/ns/uag-control-plane/sa/cp",
             "--spiffe-audit-allowed-ids",
             "spiffe://prod.uag.internal/ns/uag-execution/sa/uag-executor-sa",
+            "--spiffe-trusted-proxy-cidr",
+            "10.244.0.0/16",
             "--export-public-key",
             str(pub_file),
         ]
     )
     mon_app, _ = build_monitor_service_from_args(mon_args)
-    mon_client = TestClient(mon_app)
+    mon_client = TestClient(mon_app, client=("10.244.0.10", 50000))
 
     # Missing SPIFFE headers -> 403
     assert mon_client.get("/v1/status").status_code == 403
@@ -440,12 +442,14 @@ def test_spiffe_service_auth_and_ci_sandbox_cli_wiring(tmp_path: Path):
             str(ca_file),
             "--spiffe-allowed-ids",
             "spiffe://prod.uag.internal/ns/uag-control-plane/sa/cp",
+            "--spiffe-trusted-proxy-cidr",
+            "10.244.0.0/16",
             "--state-db",
             str(tmp_path / "exec_spiffe.db"),
         ]
     )
     exec_app = build_executor_service_from_args(exec_args)
-    exec_http = TestClient(exec_app)
+    exec_http = TestClient(exec_app, client=("10.244.0.10", 50000))
     assert exec_http.post("/v1/execute", json={}).status_code == 403
     # Valid SVID passes SPIFFE dependency and reaches request body validation (422)
     assert (
@@ -1003,13 +1007,13 @@ def test_stateful_connectors_durability_and_shadow_fidelity(tmp_path: Path):
 
 
 def test_v051_version_schema_and_doc_sync():
-    assert uag.__version__ == "0.5.2"
-    assert 'version = "0.5.2"' in (ROOT_DIR / "pyproject.toml").read_text(encoding="utf-8")
+    assert uag.__version__ == "0.5.3"
+    assert 'version = "0.5.3"' in (ROOT_DIR / "pyproject.toml").read_text(encoding="utf-8")
 
     index_obj = json.loads(
         (ROOT_DIR / "schemas" / "uag-core-v0.5" / "index.json").read_text(encoding="utf-8")
     )
-    assert index_obj["uag_core_version"] == "0.5.2"
+    assert index_obj["uag_core_version"] == "0.5.3"
 
     ckpt_schema = json.loads(
         (

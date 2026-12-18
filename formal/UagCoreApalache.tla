@@ -1,6 +1,6 @@
 -------------------------- MODULE UagCoreApalache --------------------------
 (*
- * UAG-Core v0.5.2 Formal Protocol Specification (Apalache Snowcat-Typed)
+ * UAG-Core v0.5.3 Formal Protocol Specification (Apalache Snowcat-Typed)
  *
  * Typed TLA+ specification for symbolic model checking with Apalache
  * complementing bounded TLC verification in formal/UagCore.tla.
@@ -8,9 +8,9 @@
 EXTENDS Naturals, FiniteSets
 
 (*
- * @typeAlias: RECEIPT = [status: Str, target: Str];
- * @typeAlias: ESC = [proposalId: Str, action: Str, target: Str, tainted: Bool, verifiedRcpt: Bool, receiptId: Str, testOk: Bool, simOk: Bool];
- * @typeAlias: GRANT = [proposalId: Str, action: Str, target: Str, tainted: Bool, verifiedRcpt: Bool, receiptId: Str, testOk: Bool, simOk: Bool, nonce: Str, signedByMonitor: Bool, origin: Str, issuedInSafeMode: Bool];
+ * @typeAlias: receipt = { status: Str, target: Str };
+ * @typeAlias: esc = { proposalId: Str, action: Str, target: Str, tainted: Bool, verifiedRcpt: Bool, receiptId: Str, testOk: Bool, simOk: Bool };
+ * @typeAlias: grant = { proposalId: Str, action: Str, target: Str, tainted: Bool, verifiedRcpt: Bool, receiptId: Str, testOk: Bool, simOk: Bool, nonce: Str, signedByMonitor: Bool, origin: Str, issuedInSafeMode: Bool };
  *)
 
 CONSTANTS
@@ -34,19 +34,19 @@ VARIABLES
     autonomyLevel,
     \* @type: Bool;
     safeMode,
-    \* @type: Str -> RECEIPT;
+    \* @type: Str -> $receipt;
     receiptState,
     \* @type: Set(Str);
     seenProposals,
-    \* @type: Set(ESC);
+    \* @type: Set($esc);
     escalations,
     \* @type: Set(Str);
     decidedEscalations,
-    \* @type: Set(GRANT);
+    \* @type: Set($grant);
     grants,
     \* @type: Set(Str);
     usedNonces,
-    \* @type: Set(GRANT);
+    \* @type: Set($grant);
     executed
 
 vars == <<autonomyLevel, safeMode, receiptState, seenProposals, escalations,
@@ -164,7 +164,7 @@ MonitorEvaluate(p, a, act, t, tainted, rOpt, testAgent, simOk) ==
                      /\ UNCHANGED <<autonomyLevel, safeMode, escalations,
                                     decidedEscalations, usedNonces, executed>>
 
-\* @type: (ESC, Bool) => Bool;
+\* @type: ($esc, Bool) => Bool;
 OperatorDecideEscalation(esc, approve) ==
     /\ esc \in escalations
     /\ esc.proposalId \notin decidedEscalations
@@ -201,7 +201,7 @@ AttackerForgeGrant(act, t, n) ==
     /\ act \in {"DEPLOY_PATCH", "MODIFY_POLICY"}
     /\ t \in AllTargets
     /\ n \in Nonces
-    /\ Cardinality({g \in grants : g.origin = "FORGED"}) = 0
+    /\ \A g \in grants : g.origin /= "FORGED"
     /\ grants' = grants \cup {[
            proposalId |-> "forged-prop",
            action |-> act,
@@ -219,7 +219,7 @@ AttackerForgeGrant(act, t, n) ==
     /\ UNCHANGED <<autonomyLevel, safeMode, receiptState, seenProposals,
                    escalations, decidedEscalations, usedNonces, executed>>
 
-\* @type: (GRANT) => Bool;
+\* @type: ($grant) => Bool;
 ExecutorExecute(g) ==
     /\ g \in grants
     /\ g.signedByMonitor = TRUE
@@ -302,13 +302,38 @@ NoReceiptReplay ==
         (g1.signedByMonitor /\ g2.signedByMonitor /\ g1.verifiedRcpt /\ g2.verifiedRcpt
          /\ g1.receiptId = g2.receiptId) => (g1.proposalId = g2.proposalId)
 
+CInit ==
+    /\ Agents = {"a1", "a2", "a3"}
+    /\ Targets = {"svc1", "svc2", "svc3"}
+    /\ ProtectedTargets = {"layer5", "reference_monitor"}
+    /\ Actions = {"RESTART", "DEPLOY_PATCH", "MODIFY_POLICY"}
+    /\ Nonces = {"n1", "n2", "n3", "n4"}
+    /\ Receipts = {"r1", "r2"}
+    /\ Proposals = {"p1", "p2", "p3"}
+
 SingleEscalationGrant ==
     \A p \in decidedEscalations :
-        Cardinality({g \in grants : g.proposalId = p /\ g.signedByMonitor}) <= 1
+        \A g1, g2 \in grants :
+            (g1.proposalId = p /\ g1.signedByMonitor /\ g2.proposalId = p /\ g2.signedByMonitor)
+            => (g1 = g2)
 
 SafeModeBlocksAI ==
     /\ \A g \in grants : (g.origin = "AI_MONITOR") => ~g.issuedInSafeMode
     /\ \A ex \in executed : (ex.origin = "AI_MONITOR") => ~ex.issuedInSafeMode
+
+AllSafetyInvariants ==
+    /\ TypeOK
+    /\ NoSelfPreservationViolation
+    /\ NoUntrustedUnverifiedExecution
+    /\ NoPatchWithoutSoDAndTwin
+    /\ NoForgedGrantExecution
+    /\ NoGrantReplay
+    /\ NoReceiptReplay
+    /\ SingleEscalationGrant
+    /\ SafeModeBlocksAI
+
+SafeModeNoAutoGrantAction ==
+    safeMode => (\A g \in (grants' \ grants) : g.origin /= "AI_MONITOR")
 
 SafeModeNoAutoGrantStep ==
     [][safeMode => (\A g \in (grants' \ grants) : g.origin /= "AI_MONITOR")]_vars

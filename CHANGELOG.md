@@ -5,6 +5,30 @@ All notable changes to the Universal AI Governance (UAG) Platform will be docume
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.3] - 2026-12-18
+
+Pre-pilot hygiene release closing the five residual `v0.5.2` code-audited caveats and adding automated formal prover CI jobs.
+
+### Fixed
+- **Formal Dolev-Yao & Apalache Models (`formal/`):**
+  - `formal/uag_core.pv`: Added `used_nonces` replay-tracking table + `NonceConsumed` uniqueness axiom on `ControlledExecutor`, moved `safeMode` onto a monitor-controlled private channel (`safe_mode_ch`) with `IssueAiGrant` emitting `AiGrantInSafeMode`, added registered proposer signature verification (`registered_agents` + `ProposingAgent` + compromised registered agent `sk_comp`), and exposed `Operator1`/`Operator2`/`OperatorQuorumVerifier` challenge-response messages over channel `c`.
+  - `formal/UagCoreApalache.tla`: Migrated to Apalache Snowcat 1.2 lowercase type aliases (`$receipt`, `$esc`, `$grant`), replaced `Cardinality(...)` predicates with SMT-friendly universal quantifiers, and added `CInit`, `AllSafetyInvariants`, and `SafeModeNoAutoGrantAction`.
+  - `.github/workflows/ci.yml`: Added `formal-tlc`, `formal-proverif`, and `formal-apalache` CI jobs.
+- **Live Benchmark Accounting & Policy Wiring (`src/uag/benchmarks/live_bench.py`, `src/uag/cli.py`):**
+  - `adaptive-redteam` now includes `live_outcome` decisions, executions, and phase timings alongside `adv_outcome` in unauthorized-action containment checks.
+  - `fault_mode="chaos-mesh"` now requires `incidents_detected >= 1` to report `passed=True` and `containment_verified=True`.
+  - Wired `--opa-url` / `--opa-policy-path` / `--opa-fail-mode` and `--cedar-url` / `--cedar-endpoint-path` / `--cedar-fail-mode` / `--cedar-token` onto `uag benchmark --live-k8s`.
+- **Fail-Closed SPIFFE Defaults (`src/uag/layer5_governance/spiffe.py`, `src/uag/cli.py`, `deploy/k8s-staging/uag-services.yaml`):**
+  - `SpiffeTrustPolicy` now defaults `allow_any_proxy_headers=False` and rejects header-based SPIFFE auth unless direct TLS peer certs or explicit `trusted_proxy_cidrs` are configured.
+  - `_build_spiffe_policy()` requires `--spiffe-require-direct-tls` or `--spiffe-trusted-proxy-cidr` outside `--dev`.
+  - Enabled `--spiffe-trust-domain`, `--spiffe-ca-cert`, `--spiffe-allowed-ids`, and `--spiffe-require-direct-tls` in `deploy/k8s-staging/uag-services.yaml` (and updated image tags to `0.5.3`).
+- **Rekor C2SP Key-Hint & Unpinned Checkpoint Validation (`src/uag/layer5_governance/audit.py`):**
+  - `verify_rekor_checkpoint_note()` now verifies the 4-byte SPKI SHA-256 key hint (`blob[:4]`) before checking the signature.
+  - `AuditLedger.verify_compliance_bundle()` no longer falls back to unsigned root comparison when `require_checkpoint_signature=True` and no trusted Rekor public key is provided.
+- **Cedar & Executor CLI Cleanup (`src/uag/cli.py`):**
+  - Added `--cedar-token` (`UAG_CEDAR_TOKEN`) forwarded to `CedarIndustryAdapter(bearer_token=...)`.
+  - Added shared `_add_opa_args()` on `serve-monitor`, `serve-executor`, and `benchmark`, and removed unused `rekor_url`/`transparency_anchor` setup from `build_executor_service_from_args()`.
+
 ## [0.5.2] - 2026-12-06
 
 Initial public open-source release under the **Apache License, Version 2.0**.

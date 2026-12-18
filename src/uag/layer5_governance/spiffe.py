@@ -162,6 +162,7 @@ class SpiffeTrustPolicy:
     ca_cert_pem: str | None = None
     require_direct_tls: bool = False
     trusted_proxy_cidrs: tuple[str, ...] = ()
+    allow_any_proxy_headers: bool = False
     ca_bundle_watcher: SpiffeBundleWatcher | None = field(
         default=None, compare=False, hash=False, repr=False
     )
@@ -301,6 +302,12 @@ class SpiffeTrustPolicy:
                     None,
                     f"SPIFFE proxy headers rejected from untrusted source IP '{client_host}'.",
                 )
+        elif not self.allow_any_proxy_headers:
+            return (
+                False,
+                None,
+                "SPIFFE header-based authentication requires explicit trusted_proxy_cidrs or direct ASGI TLS mTLS.",
+            )
 
         return self.authenticate_headers(
             xfcc_header=xfcc_header,

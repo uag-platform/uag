@@ -1,4 +1,4 @@
-# UAG-Core Protocol Specification (`v0.5.2`, superseding `v0.5.1`)
+# UAG-Core Protocol Specification (`v0.5.3`, superseding `v0.5.2` / `v0.5.1`)
 
 > **Status:** Executable Reference Specification  
 > **Scope:** Industry-agnostic governance, authorization, execution, and verifiable audit protocol between probabilistic AI agents (Layers 1–3) and deterministic critical-infrastructure actuators (Layers 4–5).

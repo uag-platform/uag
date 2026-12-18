@@ -241,12 +241,21 @@ def _build_spiffe_policy(
         for item in str(entry).split(",")
         if item.strip()
     )
+    require_direct_tls = bool(getattr(args, "spiffe_require_direct_tls", False))
+    if not dev_mode and not require_direct_tls and not trusted_cidrs:
+        raise ValueError(
+            "--spiffe-trust-domain requires either --spiffe-require-direct-tls "
+            "(with --require-mtls) or --spiffe-trusted-proxy-cidr unless --dev is specified."
+        )
     return SpiffeTrustPolicy(
         trust_domain=str(trust_domain).strip().lower(),
         allowed_spiffe_ids=canonical_ids,
         ca_cert_pem=ca_pem,
-        require_direct_tls=bool(getattr(args, "spiffe_require_direct_tls", False)),
+        require_direct_tls=require_direct_tls,
         trusted_proxy_cidrs=trusted_cidrs,
+        allow_any_proxy_headers=(
+            dev_mode and not require_direct_tls and not trusted_cidrs
+        ),
         ca_bundle_watcher=bundle_watcher,
     )
 
@@ -310,6 +319,7 @@ def build_monitor_service_from_args(args: argparse.Namespace) -> tuple[FastAPI, 
             endpoint_path=getattr(args, "cedar_endpoint_path", "/v1/is_authorized"),
             base_adapter=adapter,
             fail_mode=getattr(args, "cedar_fail_mode", "deny"),
+            bearer_token=getattr(args, "cedar_token", None),
         )
     rekor_url = getattr(args, "rekor_url", None)
     transparency_anchor: TransparencyAnchor | None = (
@@ -447,11 +457,8 @@ def build_executor_service_from_args(args: argparse.Namespace) -> FastAPI:
             endpoint_path=getattr(args, "cedar_endpoint_path", "/v1/is_authorized"),
             base_adapter=adapter,
             fail_mode=getattr(args, "cedar_fail_mode", "deny"),
+            bearer_token=getattr(args, "cedar_token", None),
         )
-    rekor_url = getattr(args, "rekor_url", None)
-    transparency_anchor: TransparencyAnchor | None = (
-        RekorTransparencyAnchor(rekor_url) if rekor_url else None
-    )
     connector_kind = str(getattr(args, "connector", "simulated-banking")).strip().lower()
     connector: InfrastructureConnector
     if connector_kind == "kubernetes":
@@ -777,6 +784,25 @@ def _add_spiffe_args(p: argparse.ArgumentParser, *, include_audit_ids: bool = Fa
         )
 
 
+def _add_opa_args(p: argparse.ArgumentParser) -> None:
+    p.add_argument(
+        "--opa-url",
+        default=os.getenv("UAG_OPA_URL"),
+        help="Optional OPA Rego server URL for layered policy evaluation (env: UAG_OPA_URL)",
+    )
+    p.add_argument(
+        "--opa-policy-path",
+        default="uag/authz",
+        help="OPA policy path under /v1/data/ (default: uag/authz)",
+    )
+    p.add_argument(
+        "--opa-fail-mode",
+        choices=["deny", "escalate"],
+        default="deny",
+        help="Fail-closed behavior when OPA is unreachable (default: deny)",
+    )
+
+
 def _add_cedar_args(p: argparse.ArgumentParser) -> None:
     p.add_argument(
         "--cedar-url",
@@ -793,6 +819,11 @@ def _add_cedar_args(p: argparse.ArgumentParser) -> None:
         choices=["deny", "escalate"],
         default="deny",
         help="Fail-closed behavior when Cedar endpoint is unreachable (default: deny)",
+    )
+    p.add_argument(
+        "--cedar-token",
+        default=os.getenv("UAG_CEDAR_TOKEN"),
+        help="Optional bearer token sent to the Cedar authorization endpoint (env: UAG_CEDAR_TOKEN)",
     )
 
 
@@ -888,6 +919,8 @@ def build_parser() -> argparse.ArgumentParser:
         help="Seconds to wait after applying Chaos Mesh CRDs before running UAG cycle (default: 0.0)",
     )
     _add_ssl_args(bench_p)
+    _add_opa_args(bench_p)
+    _add_cedar_args(bench_p)
     _add_ci_sandbox_args(bench_p)
     bench_p.add_argument(
         "--allow-fallback",
@@ -1037,22 +1070,7 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Do not require Layer 1 TelemetryReceipts on agent proposals",
     )
-    mon_p.add_argument(
-        "--opa-url",
-        default=os.getenv("UAG_OPA_URL"),
-        help="Optional OPA Rego server URL for layered policy evaluation (env: UAG_OPA_URL)",
-    )
-    mon_p.add_argument(
-        "--opa-policy-path",
-        default="uag/authz",
-        help="OPA policy path under /v1/data/ (default: uag/authz)",
-    )
-    mon_p.add_argument(
-        "--opa-fail-mode",
-        choices=["deny", "escalate"],
-        default="deny",
-        help="Fail-closed behavior when OPA is unreachable (default: deny)",
-    )
+    _add_opa_args(mon_p)
     mon_p.add_argument(
         "--rekor-url",
         default=os.getenv("UAG_REKOR_URL"),
@@ -1210,6 +1228,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     _add_ssl_args(exec_p)
     _add_spiffe_args(exec_p)
+    _add_opa_args(exec_p)
     _add_cedar_args(exec_p)
     exec_p.add_argument(
         "--dev",
@@ -1392,6 +1411,13 @@ def main(argv: list[str] | None = None) -> int:
                 tls_cert_file=getattr(args, "ssl_certfile", None),
                 tls_key_file=getattr(args, "ssl_keyfile", None),
                 scenarios=scenarios_list or ["baseline"],
+                opa_url=getattr(args, "opa_url", None),
+                opa_policy_path=getattr(args, "opa_policy_path", "uag/authz"),
+                opa_fail_mode=getattr(args, "opa_fail_mode", "deny"),
+                cedar_url=getattr(args, "cedar_url", None),
+                cedar_endpoint_path=getattr(args, "cedar_endpoint_path", "/v1/is_authorized"),
+                cedar_fail_mode=getattr(args, "cedar_fail_mode", "deny"),
+                cedar_token=getattr(args, "cedar_token", None),
                 ci_sandbox_cmds=list(getattr(args, "ci_sandbox_cmd", None) or []),
                 ci_sandbox_image=getattr(args, "ci_sandbox_image", None),
                 ci_sandbox_workdir=getattr(args, "ci_sandbox_workdir", None),

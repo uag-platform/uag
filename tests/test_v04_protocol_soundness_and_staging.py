@@ -654,7 +654,7 @@ def test_gap4_cli_k8s_otel_persistent_monitor_and_o1_locked_audit(tmp_path: Path
 
 def test_gap5_control_plane_auth_otlp_trust_mtls_and_version(tmp_path: Path):
     # 1. Version alignment
-    assert uag.__version__ == "0.5.2"
+    assert uag.__version__ == "0.5.3"
 
     # 2. Control plane auth & fail-safe L2_ASSIST
     app = create_app(api_token="cp-secret-token")

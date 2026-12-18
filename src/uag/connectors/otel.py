@@ -232,7 +232,7 @@ def create_otlp_receiver_app(
     """Create a FastAPI OTLP/JSON HTTP receiver backed by OtelTelemetryCollector."""
     app = FastAPI(
         title="UAG Layer 1 OTLP Telemetry Collector",
-        version="0.5.2",
+        version="0.5.3",
         description="Authenticated OTLP/JSON ingestion issuing signed TelemetryReceipts.",
     )
     app.state.collector = collector

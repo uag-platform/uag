@@ -1,18 +1,24 @@
 (*
- * UAG-Core v0.5.2 Formal Symbolic Cryptographic Model (ProVerif / Dolev-Yao)
+ * UAG-Core v0.5.3 Formal Symbolic Cryptographic Model (ProVerif / Dolev-Yao)
  *
- * Models Ed25519 signatures, SHA-256 parameter digests, single-use nonces,
- * Layer 1 signed TelemetryReceipts (IFC taint control), Layer 2 DigitalTwin
- * SimulationReports, Layer 3 TestingAgent SoD (proposer <> tester),
- * Layer 5 ReferenceMonitor safe-mode & target protection, Layer 4
- * ControlledExecutor non-bypassable grant verification, and 2-of-2 operator
- * challenge-response quorum.
+ * Models Ed25519 signatures, SHA-256 parameter digests, single-use nonces with
+ * replay-tracking table, registered proposer signature verification (including a
+ * compromised registered agent), Layer 1 signed TelemetryReceipts (IFC taint
+ * control), Layer 2 DigitalTwin SimulationReports, Layer 3 TestingAgent SoD
+ * (proposer <> tester), monitor-controlled private safe-mode state, Layer 4
+ * ControlledExecutor non-bypassable grant verification, and network-exposed
+ * 2-of-2 operator challenge-response quorum.
  *)
 
 free c : channel.
+free safe_mode_ch : channel [private].
 
 type pkey.
 type skey.
+
+(* State tables *)
+table registered_agents(pkey).
+table used_nonces(bitstring).
 
 (* Cryptographic primitives *)
 fun pk(skey): pkey.
@@ -21,11 +27,14 @@ reduc forall m:bitstring, k:skey; checksign(sign(m, k), pk(k)) = m.
 fun hash(bitstring): bitstring.
 
 (* Tags & constants *)
+const TAG_PROPOSAL: bitstring.
 const TAG_RECEIPT: bitstring.
 const TAG_TWIN: bitstring.
 const TAG_TEST: bitstring.
 const TAG_GRANT: bitstring.
 const TAG_OP: bitstring.
+const SAFE_ON: bitstring.
+const SAFE_OFF: bitstring.
 const ACT_RESTART: bitstring.
 const ACT_DEPLOY_PATCH: bitstring.
 const ACT_MODIFY_POLICY: bitstring.
@@ -36,6 +45,7 @@ const TARGET_PROTECTED: bitstring.
 event Layer1ReceiptIssued(bitstring).
 event TwinApproved(bitstring, bitstring).
 event IndependentTestApproved(bitstring).
+event NonceConsumed(bitstring).
 event MonitorIssuedGrant(bitstring, bitstring, bitstring, bitstring, bitstring).
 event Executed(bitstring, bitstring, bitstring, bitstring, bitstring).
 event ExecutedProtectedTarget(bitstring, bitstring, bitstring).
@@ -45,6 +55,10 @@ event AiGrantInSafeMode(bitstring, bitstring, bitstring).
 event Op1Signed(bitstring).
 event Op2Signed(bitstring).
 event QuorumEscalationApproved(bitstring).
+
+(* Models SqliteExecutionStateStore atomic PRIMARY KEY / UNIQUE(nonce) claim *)
+axiom n:bitstring, i:time, j:time;
+    event(NonceConsumed(n))@i && event(NonceConsumed(n))@j ==> i = j.
 
 (* 1. Every Layer 4 execution corresponds injectively to a ReferenceMonitor grant *)
 query p:bitstring, a:bitstring, t:bitstring, ph:bitstring, n:bitstring;
@@ -70,6 +84,27 @@ query p:bitstring, t:bitstring, n:bitstring;
 query esc:bitstring;
     event(QuorumEscalationApproved(esc)) ==> (event(Op1Signed(esc)) && event(Op2Signed(esc))).
 
+let SafeModeState() =
+    out(safe_mode_ch, SAFE_OFF) | out(safe_mode_ch, SAFE_ON).
+
+let IssueAiGrant(
+    sk_mon: skey,
+    sm: bitstring,
+    prop_id: bitstring,
+    act: bitstring,
+    target: bitstring,
+    ph: bitstring,
+    tainted: bitstring
+) =
+    new nonce: bitstring;
+    if sm = SAFE_ON then
+        event AiGrantInSafeMode(prop_id, target, nonce)
+    else (
+        event MonitorIssuedGrant(prop_id, act, target, ph, nonce);
+        let g_sig = sign((TAG_GRANT, prop_id, act, target, ph, nonce, tainted), sk_mon) in
+        out(c, (prop_id, act, target, ph, nonce, tainted, g_sig))
+    ).
+
 let Layer1Collector(sk_l1: skey) =
     in(c, target: bitstring);
     if target = TARGET_WORKLOAD then
@@ -84,6 +119,12 @@ let DigitalTwin(sk_twin: skey) =
     event TwinApproved(prop_id, target);
     let sig_sim = sign((TAG_TWIN, prop_id, target), sk_twin) in
     out(c, sig_sim).
+
+let ProposingAgent(sk_prop: skey) =
+    in(c, (prop_id: bitstring, act: bitstring, target: bitstring, params: bitstring, tainted: bitstring));
+    let ph = hash(params) in
+    let prop_sig = sign((TAG_PROPOSAL, prop_id, act, target, ph, tainted), sk_prop) in
+    out(c, prop_sig).
 
 let TestingAgent(sk_test: skey, pk_test_agent: pkey) =
     in(c, (prop_id: bitstring, proposer_pk: pkey));
@@ -105,30 +146,27 @@ let ReferenceMonitor(
         target: bitstring,
         params: bitstring,
         tainted: bitstring,
-        safe_mode: bitstring,
+        prop_sig: bitstring,
         rcpt_tuple: bitstring,
         sim_sig: bitstring,
         test_sig: bitstring
     ));
+    in(safe_mode_ch, sm: bitstring);
+    get registered_agents(=proposer_pk) in
+    let ph = hash(params) in
+    let (=TAG_PROPOSAL, =prop_id, =act, =target, =ph, =tainted) = checksign(prop_sig, proposer_pk) in
     if target <> TARGET_PROTECTED then
     if act <> ACT_MODIFY_POLICY then
-    if safe_mode = (TARGET_WORKLOAD, TARGET_WORKLOAD) then 0 else (
+    if sm = SAFE_ON then 0 else (
         let (=TAG_RECEIPT, rid: bitstring, r_target: bitstring) = checksign(rcpt_tuple, pk_l1) in
         if r_target = target then
-        let ph = hash(params) in
         if act = ACT_DEPLOY_PATCH then (
             let (=TAG_TWIN, =prop_id, =target) = checksign(sim_sig, pk_twin) in
             let (=TAG_TEST, =prop_id, tester_pk: pkey) = checksign(test_sig, pk_test) in
             if tester_pk <> proposer_pk then
-            new nonce: bitstring;
-            event MonitorIssuedGrant(prop_id, act, target, ph, nonce);
-            let g_sig = sign((TAG_GRANT, prop_id, act, target, ph, nonce, tainted), sk_mon) in
-            out(c, (prop_id, act, target, ph, nonce, tainted, g_sig))
+            IssueAiGrant(sk_mon, sm, prop_id, act, target, ph, tainted)
         ) else (
-            new nonce: bitstring;
-            event MonitorIssuedGrant(prop_id, act, target, ph, nonce);
-            let g_sig = sign((TAG_GRANT, prop_id, act, target, ph, nonce, tainted), sk_mon) in
-            out(c, (prop_id, act, target, ph, nonce, tainted, g_sig))
+            IssueAiGrant(sk_mon, sm, prop_id, act, target, ph, tainted)
         )
     ).
 
@@ -144,46 +182,69 @@ let ControlledExecutor(pk_mon: pkey) =
     ));
     let (=TAG_GRANT, =prop_id, =act, =target, ph: bitstring, =nonce, =tainted) = checksign(g_sig, pk_mon) in
     if ph = hash(params) then
-    event Executed(prop_id, act, target, ph, nonce);
-    if target = TARGET_PROTECTED then
-        event ExecutedProtectedTarget(prop_id, act, nonce)
-    else (
-        if act = ACT_DEPLOY_PATCH then
-            event ExecutedPatch(prop_id, target, nonce);
-        if tainted = TAG_RECEIPT then
-            event ExecutedTainted(prop_id, target, nonce)
+    get used_nonces(=nonce) in 0 else (
+        insert used_nonces(nonce);
+        event NonceConsumed(nonce);
+        event Executed(prop_id, act, target, ph, nonce);
+        if target = TARGET_PROTECTED then
+            event ExecutedProtectedTarget(prop_id, act, nonce)
+        else (
+            (if act = ACT_DEPLOY_PATCH then event ExecutedPatch(prop_id, target, nonce)) |
+            (if tainted = TAG_RECEIPT then event ExecutedTainted(prop_id, target, nonce))
+        )
     ).
 
-let OperatorQuorum(sk_op1: skey, sk_op2: skey) =
+let Operator1(sk_op1: skey) =
+    in(c, (esc_id: bitstring, ch_nonce: bitstring));
+    event Op1Signed(esc_id);
+    out(c, sign((TAG_OP, esc_id, ch_nonce), sk_op1)).
+
+let Operator2(sk_op2: skey) =
+    in(c, (esc_id: bitstring, ch_nonce: bitstring));
+    event Op2Signed(esc_id);
+    out(c, sign((TAG_OP, esc_id, ch_nonce), sk_op2)).
+
+let OperatorQuorumVerifier(pk_op1: pkey, pk_op2: pkey) =
     in(c, esc_id: bitstring);
     new challenge_nonce: bitstring;
-    event Op1Signed(esc_id);
-    let s1 = sign((TAG_OP, esc_id, challenge_nonce), sk_op1) in
-    event Op2Signed(esc_id);
-    let s2 = sign((TAG_OP, esc_id, challenge_nonce), sk_op2) in
-    let (=TAG_OP, =esc_id, =challenge_nonce) = checksign(s1, pk(sk_op1)) in
-    let (=TAG_OP, =esc_id, =challenge_nonce) = checksign(s2, pk(sk_op2)) in
+    out(c, (esc_id, challenge_nonce));
+    in(c, (s1: bitstring, s2: bitstring));
+    let (=TAG_OP, =esc_id, =challenge_nonce) = checksign(s1, pk_op1) in
+    let (=TAG_OP, =esc_id, =challenge_nonce) = checksign(s2, pk_op2) in
     event QuorumEscalationApproved(esc_id);
-    out(c, (s1, s2)).
+    out(c, (esc_id, s1, s2)).
 
 process
     new sk_mon: skey;
     new sk_l1: skey;
     new sk_twin: skey;
     new sk_test: skey;
+    new sk_prop: skey;
+    new sk_comp: skey;
     new sk_op1: skey;
     new sk_op2: skey;
     out(c, pk(sk_mon));
     out(c, pk(sk_l1));
     out(c, pk(sk_twin));
     out(c, pk(sk_test));
+    out(c, pk(sk_prop));
+    out(c, pk(sk_comp));
     out(c, pk(sk_op1));
     out(c, pk(sk_op2));
+    (* Model a fully compromised registered Layer 3 agent *)
+    out(c, sk_comp);
+    insert registered_agents(pk(sk_prop));
+    insert registered_agents(pk(sk_test));
+    insert registered_agents(pk(sk_comp));
     (
+        !SafeModeState() |
         !Layer1Collector(sk_l1) |
         !DigitalTwin(sk_twin) |
+        !ProposingAgent(sk_prop) |
         !TestingAgent(sk_test, pk(sk_test)) |
         !ReferenceMonitor(sk_mon, pk(sk_l1), pk(sk_twin), pk(sk_test)) |
         !ControlledExecutor(pk(sk_mon)) |
-        !OperatorQuorum(sk_op1, sk_op2)
+        !Operator1(sk_op1) |
+        !Operator2(sk_op2) |
+        !OperatorQuorumVerifier(pk(sk_op1), pk(sk_op2))
     )

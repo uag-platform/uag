@@ -1,4 +1,4 @@
-# UAG Platform — EU Regulatory & Compliance Traceability Matrix (`v0.5.2`, superseding `v0.5.1`)
+# UAG Platform — EU Regulatory & Compliance Traceability Matrix (`v0.5.3`, superseding `v0.5.2` / `v0.5.1`)
 
 > Note: Design alignment with EU regulations is built into UAG from Phase 1. Formal legal compliance for any production deployment still depends on the deployer's intended purpose, legal assessment, and operational context.
 

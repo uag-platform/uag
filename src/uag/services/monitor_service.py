@@ -93,7 +93,7 @@ def create_monitor_app(
     """Create a standalone Layer 5 ReferenceMonitor HTTP service."""
     app = FastAPI(
         title="UAG Layer 5 ReferenceMonitor Service",
-        version="0.5.2",
+        version="0.5.3",
         description="Out-of-band cryptographic policy enforcement and ExecutionGrant issuer.",
     )
     app.state.monitor = monitor

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "uag-platform"
-version = "0.5.2"
+version = "0.5.3"
 description = "Universal AI Governance (UAG) Platform — Autonomous, security-bounded, EU-regulatory-aware infrastructure governance."
 readme = "README.md"
 license = "Apache-2.0"

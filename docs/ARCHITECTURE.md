@@ -1,4 +1,4 @@
-# UAG Platform — Architecture Specification (`v0.5.2`, superseding `v0.5.1`)
+# UAG Platform — Architecture Specification (`v0.5.3`, superseding `v0.5.2` / `v0.5.1`)
 
 ## 1. Purpose & Design Philosophy
 

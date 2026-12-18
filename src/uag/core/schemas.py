@@ -18,7 +18,7 @@ from uag.core.models import (
 from uag.layer5_governance.audit import TransparencyCheckpoint
 
 SCHEMA_DRAFT = "https://json-schema.org/draft/2020-12/schema"
-SCHEMA_VERSION = "0.5.2"
+SCHEMA_VERSION = "0.5.3"
 
 
 def _with_header(schema: dict[str, Any], schema_id: str, title: str) -> dict[str, Any]:
