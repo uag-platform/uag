@@ -105,27 +105,18 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Cache opam root
-        uses: actions/cache@v4
-        with:
-          path: ~/.opam
-          key: opam-proverif-${{ runner.os }}-v2
-
-      - name: Install ProVerif via opam
+      - name: Install OCaml compiler and build ProVerif 2.05 (headless)
         run: |
           sudo apt-get update
-          sudo apt-get install -y opam m4 pkg-config libgmp-dev libgtk2.0-dev
-          if [ ! -d "$HOME/.opam/default" ]; then
-            opam init -y --disable-sandboxing --compiler=ocaml-system
-          fi
-          eval "$(opam env)"
-          if ! command -v proverif >/dev/null 2>&1; then
-            opam install -y --confirm-level=unsafe-yes proverif
-          fi
+          sudo apt-get install -y ocaml-nox build-essential
+          curl -fsSL -o proverif2.05.tar.gz https://bblanche.gitlabpages.inria.fr/proverif/proverif2.05.tar.gz
+          mkdir -p .proverif
+          tar -xzf proverif2.05.tar.gz -C .proverif --strip-components=1
+          (cd .proverif && ./build -nointeract)
+          echo "$PWD/.proverif" >> "$GITHUB_PATH"
 
       - name: Verify ProVerif Dolev-Yao model
         run: |
-          eval "$(opam env)"
           proverif formal/uag_core.pv | tee proverif.out
           python3 - <<'PY'
           import sys
