@@ -108,7 +108,7 @@ jobs:
       - name: Install OCaml compiler and build ProVerif 2.05 (headless)
         run: |
           sudo apt-get update
-          sudo apt-get install -y ocaml-nox build-essential
+          sudo apt-get install -y ocaml build-essential
           curl -fsSL -o proverif2.05.tar.gz https://bblanche.gitlabpages.inria.fr/proverif/proverif2.05.tar.gz
           mkdir -p .proverif
           tar -xzf proverif2.05.tar.gz -C .proverif --strip-components=1
